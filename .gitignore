@@ -1,0 +1,17 @@
+# Environnement Python (se recrée avec pip install)
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Données : lourdes et refabriquées par le pipeline, jamais versionnées
+data/
+
+# Dossier de travail de Dagster (historique des exécutions, logs)
+.dagster/
+tmp*/
+
+# Divers
+.DS_Store
+.env
+.pytest_cache/

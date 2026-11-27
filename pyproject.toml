@@ -1,0 +1,38 @@
+# Carte d'identité du projet : lue par pip (installation) et par Dagster (où trouver le code).
+
+[project]
+name = "excipedia"
+version = "0.1.0"
+description = "Comparateur ouvert des excipients des médicaments génériques en France"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+# Bibliothèques nécessaires pour faire tourner le pipeline.
+# On en ajoutera au fur et à mesure des besoins.
+dependencies = [
+    "dagster>=1.13,<1.14",   # l'orchestrateur
+    "duckdb>=2.0",           # la base de données finale (un simple fichier)
+    "requests>=2.32",        # télécharger les fichiers et les pages RCP
+    "pyyaml>=6.0",           # lire categories.yaml
+]
+
+[project.optional-dependencies]
+# Outils utiles seulement pour développer : pip install -e ".[dev]"
+dev = [
+    "dagster-webserver>=1.13,<1.14",  # l'interface web de Dagster
+    "pytest>=8.0",                    # les tests
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["excipedia*"]
+
+[tool.setuptools.package-data]
+excipedia = ["categories.yaml"]   # embarquer le dictionnaire avec le code
+
+[tool.dagster]
+# Dit à Dagster quel fichier lire au démarrage.
+module_name = "excipedia.definitions"
+code_location_name = "excipedia"

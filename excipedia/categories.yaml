@@ -1,0 +1,6 @@
+# Dictionnaire des catégories d'excipients : quels noms rattacher à quelle catégorie.
+# Exemple de forme prévue (à remplir à l'étape du parsing) :
+#
+# lactose:
+#   libelle: Lactose
+#   motifs: ["lactose"]

@@ -23,11 +23,11 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 Source : le jeu « ANSM Open Data » sur data.gouv.fr (Licence Ouverte), qui remplace la base publique
 des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en cours » : les colonnes peuvent changer.
 
-- [ ] Ressource de téléchargement : pause entre deux requêtes, nouvelles tentatives, identification neutre
-- [ ] Asset `jeu_ansm` : le zip data.gouv rangé par date, avec son empreinte sha1 ; tables utiles :
+- [x] Ressource de téléchargement : pause entre deux requêtes, nouvelles tentatives, identification neutre
+- [x] Asset `jeu_ansm` : le zip data.gouv rangé par date, avec son empreinte sha1 ; tables utiles :
       `specialite`, `groupe_generique`, `specialite_groupe_generique`, `excipient_effet_notoire`,
       `specialite_excipient_effet_notoire`, `document`
-- [ ] Contrôle : les colonnes attendues sont présentes (alerte si l'ANSM change le format)
+- [x] Contrôle : les colonnes attendues sont présentes (alerte si l'ANSM change le format)
 - [ ] Asset `rcp_bruts` : les RCP HTML listés dans `document`, pour les médicaments des groupes de génériques ;
       ne retélécharger que ceux dont le sha256 a changé ; limite pour les essais
 - [ ] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026)

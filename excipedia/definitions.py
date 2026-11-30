@@ -1,14 +1,18 @@
-"""Point d'entrée de Dagster : rassemble les assets, les ressources et la planification.
+"""Point d'entrée de Dagster : rassemble les assets, les contrôles et les ressources.
 
 Dagster lit ce fichier au démarrage (voir [tool.dagster] dans pyproject.toml)
 et cherche un objet `Definitions`.
 """
 import dagster as dg
 
-from excipedia.assets import exemple
+from excipedia.assets import exemple, extraction
+from excipedia.ressources import Telechargeur
 
 defs = dg.Definitions(
     # load_assets_from_modules récupère toutes les fonctions @asset d'un module.
-    assets=dg.load_assets_from_modules([exemple]),
-    # Plus tard : resources={...} (téléchargement, DuckDB), schedules=[...] (relance mensuelle).
+    assets=dg.load_assets_from_modules([exemple, extraction]),
+    asset_checks=dg.load_asset_checks_from_modules([extraction]),
+    # La clé « telechargeur » est le nom du paramètre que les assets utilisent pour la recevoir.
+    resources={"telechargeur": Telechargeur(pause_secondes=1.0)},
+    # Plus tard : schedules=[...] (relance hebdomadaire).
 )

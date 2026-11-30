@@ -11,24 +11,26 @@ Excipedia permet de choisir un médicament, de cocher ce qu'on veut éviter, et 
 
 ## Données
 
-Toutes les données viennent de la
-[base de données publique des médicaments](https://base-donnees-publique.medicaments.gouv.fr/telechargement)
-(ANSM, ministère de la Santé) :
+Toutes les données viennent du jeu [ANSM Open Data](https://www.data.gouv.fr/datasets/ansm-open-data)
+publié par l'ANSM sur data.gouv.fr sous Licence Ouverte. Ce jeu succède à la base de données publique
+des médicaments, qui ferme en janvier 2027.
 
-- la liste des médicaments et les groupes de génériques (fichiers téléchargeables) ;
-- la liste des excipients, lue dans la section 6.1 du résumé des caractéristiques du produit (RCP)
-  de chaque médicament.
+- la liste des médicaments, les groupes de génériques et les excipients à effet notoire (tables CSV) ;
+- la liste complète des excipients, lue dans la section 6.1 du résumé des caractéristiques du produit (RCP)
+  de chaque médicament, publié en HTML.
+
+Excipedia n'est ni produit ni validé par l'ANSM.
 
 ## Fonctionnement
 
 Un pipeline ETL orchestré par [Dagster](https://dagster.io) :
 
-1. **Extraction** : téléchargement des fichiers officiels et des pages RCP ;
+1. **Extraction** : téléchargement du jeu ANSM et des RCP (seulement ceux qui ont changé) ;
 2. **Transformation** : lecture de la section 6.1, découpage, regroupement des noms d'excipients,
    classement par catégorie ;
 3. **Chargement** : tables prêtes à interroger dans une base DuckDB.
 
-Le pipeline se relance tout seul chaque mois pour suivre les mises à jour de la base publique.
+Le pipeline se relance tout seul chaque semaine, au rythme des publications de l'ANSM.
 
 ## Structure
 

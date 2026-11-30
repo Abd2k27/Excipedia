@@ -6,7 +6,8 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 
 - [x] Choisir l'idée, le nom (Excipedia) et l'orchestrateur (Dagster)
 - [x] Vérifier les sources : fichiers de la base publique des médicaments, section 6.1 des RCP (test sur l'oméprazole)
-- [ ] Conditions de réutilisation : fichiers en téléchargement libre et gratuit ; **reste à vérifier pour les pages RCP**
+- [x] Conditions de réutilisation : jeu ANSM sous Licence Ouverte ; citer la source et la date de mise à jour,
+      ne pas laisser croire à une caution de l'ANSM
 - [ ] Fixer la liste des catégories suivies : lactose, gélatine, alcool, aspartame, arachide, soja, blé, saccharose,
       sorbitol, parabènes, colorants azoïques, dioxyde de titane…
 
@@ -15,24 +16,34 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 - [x] 2a. Arborescence, Git, README, `pyproject.toml`, `.gitignore`
 - [x] 2b. Environnement virtuel et installation (`pip install -e ".[dev]"`)
 - [x] 2c. Premier `definitions.py`, assets d'exemple, lancement de l'interface
-- [ ] 2d. Premier commit, dépôt public sur GitHub, premier envoi
+- [x] 2d. Premier commit, dépôt public sur GitHub, premier envoi
 
 ## Phase 2 : extraction (≈ 1 semaine)
 
+Source : le jeu « ANSM Open Data » sur data.gouv.fr (Licence Ouverte), qui remplace la base publique
+des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en cours » : les colonnes peuvent changer.
+
 - [ ] Ressource de téléchargement : pause entre deux requêtes, nouvelles tentatives, identification neutre
-- [ ] Asset `fichiers_bdpm` : fichiers officiels rangés par date, avec une empreinte pour détecter les changements
-- [ ] Asset `rcp_bruts` : pages RCP des médicaments génériques, avec cache et limite pour les essais
-- [ ] Contrôle : part des RCP effectivement trouvés
-- [ ] Plan B pour les RCP absents (archive de 2022 ou marqués « inconnu »)
+- [ ] Asset `jeu_ansm` : le zip data.gouv rangé par date, avec son empreinte sha1 ; tables utiles :
+      `specialite`, `groupe_generique`, `specialite_groupe_generique`, `excipient_effet_notoire`,
+      `specialite_excipient_effet_notoire`, `document`
+- [ ] Contrôle : les colonnes attendues sont présentes (alerte si l'ANSM change le format)
+- [ ] Asset `rcp_bruts` : les RCP HTML listés dans `document`, pour les médicaments des groupes de génériques ;
+      ne retélécharger que ceux dont le sha256 a changé ; limite pour les essais
+- [ ] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026)
+- [ ] Plan B pour les ≈ 10 % sans RCP : marqués « inconnu », avec seulement les excipients à effet notoire
 
 ## Phase 3 : transformation (1 à 2 semaines)
 
-- [ ] Assets `medicaments` et `groupes_generiques` (encodage, tabulations)
-- [ ] `parsing.py` : extraire la section 6.1 et découper la liste (parenthèses, sous-parties), avec tests
+- [ ] Assets `medicaments` et `groupes_generiques` (relier toujours par le code CIS, jamais par le nom :
+      MOPRAL ≠ MOPRALPRO)
+- [ ] `parsing.py` : extraire la section 6.1 entre les repères `RcpListeExcipients` et `RcpIncompatibilites`,
+      puis découper la liste (parenthèses, enveloppe de la gélule, encre, apostrophes perdues), avec tests
 - [ ] Regrouper les noms d'excipients (variantes d'orthographe, numéros E)
 - [ ] `categories.yaml` et classement (piège : « alcool benzylique » n'est pas de l'alcool éthylique)
 - [ ] Annoter ≈ 200 RCP à la main et mesurer la précision de l'extraction
 - [ ] Contrôles sur les données (groupes vides, taux d'excipients non classés…)
+- [ ] Contrôle de concordance : chaque excipient à effet notoire déclaré par l'ANSM doit être retrouvé dans notre 6.1
 
 ## Phase 4 : chargement et analyse (≈ 1 semaine)
 
@@ -42,7 +53,7 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 
 ## Phase 5 : automatisation (3 à 5 jours)
 
-- [ ] Planification mensuelle dans Dagster
+- [ ] Planification hebdomadaire dans Dagster (rythme de publication de l'ANSM)
 - [ ] Traitement incrémental : ne refaire que ce qui a changé
 - [ ] GitHub Actions : tests à chaque envoi, pipeline mensuel, publication de la base en *release*
 - [ ] Alerte si un contrôle échoue
@@ -69,3 +80,4 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 | 2026-11-24 | Orchestrateur : Dagster | Pensé « données » (assets), interface web, planification, contrôles |
 | 2026-11-27 | Base : DuckDB | Un seul écrivain, peu de données, un fichier partageable en données ouvertes, aucun serveur. PostgreSQL le jour où des utilisateurs écriront |
 | 2026-11-27 | Environnement : `venv` + `pip` | Déjà connu, pas de nouvel outil à apprendre en même temps |
+| 2026-11-30 | Source : jeu « ANSM Open Data » (data.gouv) au lieu des pages du site actuel | Le site ferme en janvier 2027 ; Licence Ouverte claire ; RCP en HTML statique avec empreinte sha256 et repères stables pour la section 6.1. La table `composant` ne contient pas les excipients : on lit toujours la 6.1 |

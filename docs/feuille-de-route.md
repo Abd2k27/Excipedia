@@ -30,8 +30,12 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 - [x] Contrôle : les colonnes attendues sont présentes (alerte si l'ANSM change le format)
 - [x] Asset `rcp_bruts` : les RCP HTML listés dans `document`, pour les médicaments des groupes de génériques ;
       ne retélécharger que ceux dont le sha256 a changé ; limite pour les essais
-- [ ] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026)
-- [ ] Plan B pour les ≈ 10 % sans RCP : marqués « inconnu », avec seulement les excipients à effet notoire
+- [x] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026 ; mesuré : 89,8 %, 0 échec)
+- [x] Plan B pour les ≈ 10 % sans RCP : ce sont les AMM centralisées (977 sur 983). Assets `documents_ema`
+      (index JSON de l'EMA) et `rcp_ema` (RCP français en PDF, un par produit EMA, relié par `code_ema`)
+- [ ] Contrôle : part des génériques sans RCP ANSM couverts par l'EMA (≈ 99 % attendu, 970 sur 983)
+- [ ] Les ≈ 13 restants (ni ANSM ni EMA en français) : marqués « composition incomplète », avec seulement
+      les excipients à effet notoire
 
 ## Phase 3 : transformation (1 à 2 semaines)
 
@@ -39,6 +43,9 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       MOPRAL ≠ MOPRALPRO)
 - [ ] `parsing.py` : extraire la section 6.1 entre les repères `RcpListeExcipients` et `RcpIncompatibilites`,
       puis découper la liste (parenthèses, enveloppe de la gélule, encre, apostrophes perdues), avec tests
+- [ ] PDF de l'EMA : choisir la bibliothèque de lecture (licence permissive), repérer chaque « 6.1 Liste des
+      excipients » ; un PDF couvre plusieurs formes et la 6.1 peut être découpée par dosage → relier chaque
+      morceau au bon CIS (forme + dosage)
 - [ ] Regrouper les noms d'excipients (variantes d'orthographe, numéros E)
 - [ ] `categories.yaml` et classement (piège : « alcool benzylique » n'est pas de l'alcool éthylique)
 - [ ] Annoter ≈ 200 RCP à la main et mesurer la précision de l'extraction
@@ -81,3 +88,4 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-11-27 | Base : DuckDB | Un seul écrivain, peu de données, un fichier partageable en données ouvertes, aucun serveur. PostgreSQL le jour où des utilisateurs écriront |
 | 2026-11-27 | Environnement : `venv` + `pip` | Déjà connu, pas de nouvel outil à apprendre en même temps |
 | 2026-11-30 | Source : jeu « ANSM Open Data » (data.gouv) au lieu des pages du site actuel | Le site ferme en janvier 2027 ; Licence Ouverte claire ; RCP en HTML statique avec empreinte sha256 et repères stables pour la section 6.1. La table `composant` ne contient pas les excipients : on lit toujours la 6.1 |
+| 2026-12-02 | Deuxième source : RCP de l'EMA pour les AMM centralisées | L'ANSM n'en publie aucun ; l'index JSON de l'EMA donne la version française et la date de mise à jour ; réutilisation permise en citant l'EMA. Couverture : 89,8 % → ≈ 99,9 % |

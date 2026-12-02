@@ -19,7 +19,14 @@ des médicaments, qui ferme en janvier 2027.
 - la liste complète des excipients, lue dans la section 6.1 du résumé des caractéristiques du produit (RCP)
   de chaque médicament, publié en HTML.
 
-Excipedia n'est ni produit ni validé par l'ANSM.
+Les médicaments autorisés au niveau européen (AMM « centralisée ») n'ont pas de RCP dans le jeu de l'ANSM.
+Pour eux, la source est l'Agence européenne des médicaments (EMA) : son
+[index des documents](https://www.ema.europa.eu/en/about-us/about-website/download-website-data-json-data-format)
+et le RCP en français (« product information », en PDF) de chaque médicament. L'EMA en permet la
+réutilisation à condition d'être citée comme source ; chaque RCP est cité avec son adresse et sa date
+de mise à jour. Seul le texte officiel adopté fait foi.
+
+Excipedia n'est ni produit ni validé par l'ANSM ou l'EMA.
 
 ## Fonctionnement
 

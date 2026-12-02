@@ -19,6 +19,19 @@ USER_AGENT = "Excipedia/0.1 (+https://github.com/Abd2k27/Excipedia)"
 CODES_A_RETENTER = (429, 500, 502, 503, 504)
 
 
+class RetryTolerant(Retry):
+    """Comme Retry, mais accepte un Retry-After décimal (« 10.000 »), que l'EMA envoie.
+
+    urllib3 n'accepte qu'un nombre entier de secondes ou une date : sinon il abandonne au lieu d'attendre.
+    """
+
+    def parse_retry_after(self, retry_after: str) -> float:
+        try:
+            return max(0.0, float(retry_after))
+        except ValueError:
+            return super().parse_retry_after(retry_after)
+
+
 class Telechargeur(dg.ConfigurableResource):
     """Télécharge des fichiers poliment : pause entre deux requêtes, nouvelles tentatives, délai maximal.
 
@@ -44,7 +57,7 @@ class Telechargeur(dg.ConfigurableResource):
     def _obtenir_session(self) -> requests.Session:
         """Crée la session HTTP au premier appel, puis la réutilise (la connexion reste ouverte)."""
         if self._session is None:
-            regle = Retry(
+            regle = RetryTolerant(
                 total=self.tentatives,
                 backoff_factor=self.facteur_attente,
                 status_forcelist=CODES_A_RETENTER,

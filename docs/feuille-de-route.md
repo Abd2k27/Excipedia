@@ -28,7 +28,7 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       `specialite`, `groupe_generique`, `specialite_groupe_generique`, `excipient_effet_notoire`,
       `specialite_excipient_effet_notoire`, `document`
 - [x] Contrôle : les colonnes attendues sont présentes (alerte si l'ANSM change le format)
-- [ ] Asset `rcp_bruts` : les RCP HTML listés dans `document`, pour les médicaments des groupes de génériques ;
+- [x] Asset `rcp_bruts` : les RCP HTML listés dans `document`, pour les médicaments des groupes de génériques ;
       ne retélécharger que ceux dont le sha256 a changé ; limite pour les essais
 - [ ] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026)
 - [ ] Plan B pour les ≈ 10 % sans RCP : marqués « inconnu », avec seulement les excipients à effet notoire

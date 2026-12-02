@@ -33,7 +33,8 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 - [x] Contrôle : part des RCP trouvés (≈ 90 % attendu, 8 644 sur 9 627 au 10/11/2026 ; mesuré : 89,8 %, 0 échec)
 - [x] Plan B pour les ≈ 10 % sans RCP : ce sont les AMM centralisées (977 sur 983). Assets `documents_ema`
       (index JSON de l'EMA) et `rcp_ema` (RCP français en PDF, un par produit EMA, relié par `code_ema`)
-- [ ] Contrôle : part des génériques sans RCP ANSM couverts par l'EMA (≈ 99 % attendu, 970 sur 983)
+- [x] Contrôle : part des génériques sans RCP ANSM couverts par l'EMA (≈ 99 % attendu, 970 sur 983 ;
+      mesuré le 02/12/2026 : 98,7 %, 0 échec ; couverture totale ANSM + EMA : 9 614 sur 9 627, 99,9 %)
 - [ ] Les ≈ 13 restants (ni ANSM ni EMA en français) : marqués « composition incomplète », avec seulement
       les excipients à effet notoire
 

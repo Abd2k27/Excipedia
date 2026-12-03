@@ -1,7 +1,8 @@
 """T : transformation des données brutes en tables propres.
 
 Assets : sections_61 (le texte de la section 6.1 « Liste des excipients » de chaque RCP de l'ANSM),
-excipients_bruts (cette liste découpée : une ligne par excipient mentionné).
+sections_61_ema (la même chose pour les RCP de l'EMA, en PDF), excipients_bruts (ces listes découpées :
+une ligne par excipient mentionné, avec la source).
 Prévus : medicaments, groupes_generiques.
 """
 from pathlib import Path
@@ -11,17 +12,27 @@ import duckdb
 
 from excipedia.assets.extraction import dossier_donnees, lire_csv
 from excipedia.parsing import VERSION_61, decouper_61, decoder_rcp, extraire_61, libelle_suspect
+from excipedia.parsing_ema import VERSION_61_EMA, pdf_en_texte, rcps_du_pdf, texte_pour
 
 TROUVEES_MIN = 0.99  # part minimale des RCP dont la section 6.1 est trouvée (≈ 1,00 mesuré)
+RATTACHES_MIN = 0.97  # part minimale des médicaments EMA reliés à leur 6.1 dans le PDF (≈ 0,993 mesuré)
 SUSPECTS_MAX = 0.02  # part maximale de libellés d'excipients qui ressemblent à un découpage raté (≈ 0,002 mesuré)
+
+# Méthodes qui ne donnent aucun texte de 6.1 (ANSM : introuvable ; EMA : les trois autres).
+SANS_TEXTE = {"introuvable", "non_rattache", "sans_61", "pdf_illisible"}
 
 # Colonnes et types DuckDB de chaque table produite.
 COLONNES_SECTIONS = {
     "cis": "VARCHAR", "sha256": "VARCHAR", "version": "INTEGER", "methode": "VARCHAR",
     "encodage_repare": "BOOLEAN", "texte": "VARCHAR",
 }
+COLONNES_SECTIONS_EMA = {
+    "cis": "VARCHAR", "code_ema": "VARCHAR", "sha256": "VARCHAR", "version": "INTEGER", "methode": "VARCHAR",
+    "texte": "VARCHAR",
+}
 COLONNES_EXCIPIENTS = {
-    "cis": "VARCHAR", "ordre": "INTEGER", "partie": "VARCHAR", "libelle": "VARCHAR", "numero_e": "VARCHAR",
+    "cis": "VARCHAR", "source": "VARCHAR", "ordre": "INTEGER", "partie": "VARCHAR", "libelle": "VARCHAR",
+    "numero_e": "VARCHAR",
     "precision": "VARCHAR", "contenu_dans": "VARCHAR", "trace": "BOOLEAN", "aucun_excipient": "BOOLEAN",
     "a_verifier": "BOOLEAN", "suspect": "BOOLEAN", "texte_source": "VARCHAR",
 }
@@ -50,7 +61,7 @@ def ecrire_parquet(lignes: list[dict], fichier: Path, colonnes: dict[str, str], 
     temporaire.rename(fichier)
 
 
-def resultats_precedents(dossier: Path) -> dict[tuple[str, str], dict]:
+def resultats_precedents(dossier: Path, version: int) -> dict[tuple[str, str], dict]:
     """Lignes déjà calculées avec la méthode actuelle, par (cis, sha256), lues dans le fichier le plus récent.
 
     Un RCP dont le sha256 n'a pas changé a la même section 6.1, si la méthode d'extraction n'a pas changé
@@ -59,7 +70,7 @@ def resultats_precedents(dossier: Path) -> dict[tuple[str, str], dict]:
     fichiers = sorted(dossier.glob("*.parquet"), key=lambda f: f.stat().st_mtime)
     if not fichiers:
         return {}
-    return {(l["cis"], l["sha256"]): l for l in lire_parquet(fichiers[-1]) if l.get("version") == VERSION_61}
+    return {(l["cis"], l["sha256"]): l for l in lire_parquet(fichiers[-1]) if l.get("version") == version}
 
 
 @dg.asset(
@@ -69,7 +80,7 @@ def resultats_precedents(dossier: Path) -> dict[tuple[str, str], dict]:
 )
 def sections_61(context: dg.AssetExecutionContext, rcp_bruts: str) -> dg.MaterializeResult:
     dossier = dossier_donnees() / "intermediaire" / "sections_61"
-    precedents = resultats_precedents(dossier)
+    precedents = resultats_precedents(dossier, VERSION_61)
 
     lignes, nb_reutilises = [], 0
     for rcp in lire_csv(Path(rcp_bruts)):
@@ -120,6 +131,84 @@ def sections_61_trouvees(sections_61: str) -> dg.AssetCheckResult:
     )
 
 
+# --- Section 6.1 des RCP de l'EMA ----------------------------------------------------------------
+
+
+def lire_pdf_ema(chemin: Path) -> list[dict]:
+    """Les RCP (noms + texte de la 6.1) d'un PDF de l'EMA ; liste vide si le PDF est illisible."""
+    try:
+        return rcps_du_pdf(pdf_en_texte(chemin))
+    except Exception:  # PDF abîmé : on le signale par la méthode « pdf_illisible » plutôt que d'arrêter tout
+        return []
+
+
+@dg.asset(
+    group_name="transformation",
+    description="Texte de la section 6.1 des RCP de l'EMA (PDF), une ligne par médicament français "
+    "(cis, code_ema, sha256, methode, texte). Un PDF couvre plusieurs formes et dosages : chaque CIS est relié "
+    "au bon RCP par son nom, sinon dosage + forme, puis au bon morceau de la 6.1 si elle est découpée par dosage. "
+    "Dans le doute : « non_rattache », jamais de devinette. Renvoie le chemin du fichier Parquet.",
+)
+def sections_61_ema(context: dg.AssetExecutionContext, rcp_ema: str, jeu_ansm: str) -> dg.MaterializeResult:
+    dossier = dossier_donnees() / "intermediaire" / "sections_61_ema"
+    precedents = resultats_precedents(dossier, VERSION_61_EMA)
+    noms = {r["cis"]: r["denomination"] for r in lire_csv(Path(jeu_ansm) / "extrait" / "specialite" / "data.csv")}
+
+    lignes, nb_reutilises, pdf_lus = [], 0, {}
+    for rcp in lire_csv(Path(rcp_ema)):
+        if not rcp["chemin"]:  # pas de RCP EMA en français (sans_code, sans_fr, echec…)
+            continue
+        deja = precedents.get((rcp["cis"], rcp["sha256"]))
+        if deja:
+            lignes.append(deja)
+            nb_reutilises += 1
+            continue
+        if rcp["chemin"] not in pdf_lus:  # un même PDF sert à plusieurs CIS : on ne le lit qu'une fois
+            pdf_lus[rcp["chemin"]] = lire_pdf_ema(Path(rcp["chemin"]))
+        rcps = pdf_lus[rcp["chemin"]]
+        methode, texte = texte_pour(noms.get(rcp["cis"], ""), rcps) if rcps else ("pdf_illisible", "")
+        lignes.append({"cis": rcp["cis"], "code_ema": rcp["code_ema"], "sha256": rcp["sha256"],
+                       "version": VERSION_61_EMA, "methode": methode, "texte": texte})
+
+    fichier = dossier / f"{Path(rcp_ema).stem.replace('index_', 'sections_61_ema_')}.parquet"
+    ecrire_parquet(lignes, fichier, COLONNES_SECTIONS_EMA, tri="cis")
+    context.log.info(f"{len(lignes)} médicaments, {len(pdf_lus)} PDF lus, {nb_reutilises} repris sans relire")
+
+    compte: dict[str, int] = {}
+    for ligne in lignes:
+        compte[ligne["methode"]] = compte.get(ligne["methode"], 0) + 1
+    return dg.MaterializeResult(
+        value=str(fichier),
+        metadata={
+            "medicaments": len(lignes),
+            "reutilises": nb_reutilises,
+            "pdf_lus": len(pdf_lus),
+            "rattaches": sum(1 for l in lignes if l["methode"] not in SANS_TEXTE),
+            "methodes": dg.MetadataValue.md("\n".join(f"- {m} : {n}" for m, n in sorted(compte.items()))),
+            "fichier": dg.MetadataValue.path(str(fichier)),
+        },
+    )
+
+
+@dg.asset_check(
+    asset=sections_61_ema,
+    description=f"Au moins {RATTACHES_MIN:.0%} des médicaments EMA sont reliés à leur 6.1 ; liste les autres.",
+)
+def sections_61_ema_rattaches(sections_61_ema: str) -> dg.AssetCheckResult:
+    lignes = lire_parquet(Path(sections_61_ema))
+    autres = [l for l in lignes if l["methode"] in SANS_TEXTE]
+    part = 1 - len(autres) / len(lignes) if lignes else 0.0
+    return dg.AssetCheckResult(
+        passed=part >= RATTACHES_MIN,
+        metadata={
+            "part_rattaches": dg.MetadataValue.float(round(part, 4)),
+            "non_rattaches": dg.MetadataValue.md(
+                "\n".join(f"- {l['cis']} ({l['code_ema']}) : {l['methode']}" for l in autres[:50]) or "aucun"
+            ),
+        },
+    )
+
+
 # --- Découpage en excipients ----------------------------------------------------------------------
 
 
@@ -127,15 +216,20 @@ def sections_61_trouvees(sections_61: str) -> dg.AssetCheckResult:
     group_name="transformation",
     description="Chaque section 6.1 découpée en excipients, une ligne par excipient mentionné, dans l'ordre du RCP : "
     "partie (noyau, pelliculage…), libellé brut, numéro E, précision, mélange qui le contient, trace "
-    "(« peut contenir »). Aucun regroupement ni classement ici. Renvoie le chemin du fichier Parquet.",
+    "(« peut contenir »), source (ansm ou ema). Aucun regroupement ni classement ici. "
+    "Renvoie le chemin du fichier Parquet.",
 )
-def excipients_bruts(context: dg.AssetExecutionContext, sections_61: str) -> dg.MaterializeResult:
+def excipients_bruts(
+    context: dg.AssetExecutionContext, sections_61: str, sections_61_ema: str
+) -> dg.MaterializeResult:
     lignes = []
-    for section in lire_parquet(Path(sections_61)):
-        if section["methode"] == "introuvable":
-            continue
-        for ordre, excipient in enumerate(decouper_61(section["texte"]), start=1):
-            lignes.append({"cis": section["cis"], "ordre": ordre, "suspect": libelle_suspect(excipient), **excipient})
+    for source, fichier_sections in (("ansm", sections_61), ("ema", sections_61_ema)):
+        for section in lire_parquet(Path(fichier_sections)):
+            if section["methode"] in SANS_TEXTE:
+                continue
+            for ordre, excipient in enumerate(decouper_61(section["texte"]), start=1):
+                lignes.append({"cis": section["cis"], "source": source, "ordre": ordre,
+                               "suspect": libelle_suspect(excipient), **excipient})
 
     fichier = dossier_donnees() / "intermediaire" / "excipients_bruts" / (
         Path(sections_61).name.replace("sections_61_", "excipients_bruts_")
@@ -149,6 +243,7 @@ def excipients_bruts(context: dg.AssetExecutionContext, sections_61: str) -> dg.
         metadata={
             "lignes": len(lignes),
             "medicaments": len(medicaments),
+            "medicaments_ema": len({l["cis"] for l in lignes if l["source"] == "ema"}),
             "aucun_excipient": sum(1 for l in lignes if l["aucun_excipient"]),
             "dans_un_melange": sum(1 for l in lignes if l["contenu_dans"]),
             "traces": sum(1 for l in lignes if l["trace"]),
@@ -162,11 +257,15 @@ def excipients_bruts(context: dg.AssetExecutionContext, sections_61: str) -> dg.
 
 @dg.asset_check(
     asset=excipients_bruts,
-    description="Chaque médicament dont la 6.1 a été trouvée a au moins une ligne (un excipient, ou « aucun »).",
-    additional_ins={"sections_61": dg.AssetIn("sections_61")},
+    description="Chaque médicament dont la 6.1 a été trouvée (ANSM ou EMA) a au moins une ligne "
+    "(un excipient, ou « aucun »).",
+    additional_ins={"sections_61": dg.AssetIn("sections_61"), "sections_61_ema": dg.AssetIn("sections_61_ema")},
 )
-def excipients_bruts_complets(excipients_bruts: str, sections_61: str) -> dg.AssetCheckResult:
-    attendus = {s["cis"] for s in lire_parquet(Path(sections_61)) if s["methode"] != "introuvable"}
+def excipients_bruts_complets(excipients_bruts: str, sections_61: str, sections_61_ema: str) -> dg.AssetCheckResult:
+    attendus = {
+        s["cis"] for fichier in (sections_61, sections_61_ema)
+        for s in lire_parquet(Path(fichier)) if s["methode"] not in SANS_TEXTE
+    }
     presents = {l["cis"] for l in lire_parquet(Path(excipients_bruts))}
     manquants = sorted(attendus - presents)
     return dg.AssetCheckResult(
@@ -183,7 +282,7 @@ def excipients_bruts_suspects(excipients_bruts: str) -> dg.AssetCheckResult:
     lignes = lire_parquet(Path(excipients_bruts))
     suspects = [l for l in lignes if l["suspect"]]
     part = len(suspects) / len(lignes) if lignes else 0.0
-    exemples = "\n".join(f"- {l['cis']} : {l['texte_source'][:150]}" for l in suspects[:30])
+    exemples = "\n".join(f"- {l['cis']} ({l['source']}) : {l['texte_source'][:150]}" for l in suspects[:30])
     return dg.AssetCheckResult(
         passed=part < SUSPECTS_MAX,
         metadata={

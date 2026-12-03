@@ -13,6 +13,7 @@ dependencies = [
     "duckdb>=2.0",           # la base de données finale (un simple fichier)
     "requests>=2.32",        # télécharger les fichiers et les pages RCP
     "pyyaml>=6.0",           # lire categories.yaml
+    "pypdfium2>=5.0",        # lire les RCP de l'EMA (PDF) ; moteur PDFium, licence Apache/BSD
 ]
 
 [project.optional-dependencies]

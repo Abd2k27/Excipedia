@@ -49,9 +49,10 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       mélange parent, trace « peut contenir ») ; 82 019 lignes pour 8 644 médicaments, 0,22 % de libellés suspects.
       Les « apostrophes perdues » étaient des caractères Windows invisibles (0x92), traduits dans `sections_61`
       (méthode version 2). La soja n'apparaît que dans un mélange (encre, Opadry…) pour 60 des 185 médicaments concernés
-- [ ] PDF de l'EMA : choisir la bibliothèque de lecture (licence permissive), repérer chaque « 6.1 Liste des
-      excipients » ; un PDF couvre plusieurs formes et la 6.1 peut être découpée par dosage → relier chaque
-      morceau au bon CIS (forme + dosage)
+- [x] 3c. Asset `sections_61_ema` : PDF de l'EMA lus avec pypdfium2 (licence Apache/BSD, 44 s pour 389 PDF) ;
+      un RCP par forme dans l'Annexe I, relié au CIS par RCP unique, nom exact, puis dosage + forme ; la 6.1
+      découpée par dosage (74 sur 607) réduite au morceau du bon dosage ; dans le doute « non_rattache ».
+      `excipients_bruts` lit les deux sources (colonne `source` : ansm / ema)
 - [ ] Regrouper les noms d'excipients (variantes d'orthographe, numéros E)
 - [ ] `categories.yaml` et classement (piège : « alcool benzylique » n'est pas de l'alcool éthylique)
 - [ ] Annoter ≈ 200 RCP à la main et mesurer la précision de l'extraction

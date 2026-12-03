@@ -42,8 +42,11 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 
 - [ ] Assets `medicaments` et `groupes_generiques` (relier toujours par le code CIS, jamais par le nom :
       MOPRAL ≠ MOPRALPRO)
-- [ ] `parsing.py` : extraire la section 6.1 entre les repères `RcpListeExcipients` et `RcpIncompatibilites`,
-      puis découper la liste (parenthèses, enveloppe de la gélule, encre, apostrophes perdues), avec tests
+- [x] 3a. Asset `sections_61` : texte de la 6.1 des RCP ANSM entre les repères `RcpListeExcipients` et
+      `RcpIncompatibilites`, secours par le titre (51 RCP), réparation d'un RCP doublement encodé ;
+      8 644 sur 8 644 trouvées ; Parquet ; ne relit que les RCP dont le sha256 a changé
+- [ ] 3b. Découper la liste en excipients (sous-titres « Enveloppe : », parenthèses imbriquées, <br> au milieu
+      d'un nom, « Aucun » / « Sans objet », apostrophes perdues), avec tests
 - [ ] PDF de l'EMA : choisir la bibliothèque de lecture (licence permissive), repérer chaque « 6.1 Liste des
       excipients » ; un PDF couvre plusieurs formes et la 6.1 peut être découpée par dosage → relier chaque
       morceau au bon CIS (forme + dosage)

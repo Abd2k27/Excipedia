@@ -12,6 +12,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from excipedia.parsing import SOUS_TITRE_NU
+
 # Version de la méthode : à augmenter à chaque changement qui modifie les textes produits (voir VERSION_61).
 VERSION_61_EMA = 1
 
@@ -112,18 +114,12 @@ def rcps_du_pdf(texte: str) -> list[dict]:
     return resultat
 
 
-# Dans les PDF, les sous-titres de partie n'ont pas toujours de « : » (« Enveloppe de la gélule »).
-# On n'en reconnaît que par leur premier mot, et sans chiffre, pour ne pas prendre « Poudre de cellulose »
-# ou « Solution d'hydroxyde de sodium » pour des sous-titres.
-SOUS_TITRE_PDF = re.compile(
-    r"^(?:contenu|noyau|enveloppe|pelliculage|pellicule|enrobage|encre|corps|t[êe]te|coque|composition|"
-    r"comprim[ée]s?|g[ée]lules?|capsules?|couche|solvant|rev[êe]tement)\b[^\d()]{0,55}$",
-    re.I,
-)
+# Dans les PDF, les sous-titres de partie n'ont pas toujours de « : » (« Enveloppe de la gélule ») :
+# même règle que pour l'ANSM (voir SOUS_TITRE_NU).
 
 
 def est_sous_titre(ligne: str) -> bool:
-    return bool(SOUS_TITRE_PDF.match(ligne.strip().rstrip(":").strip())) or (len(ligne) < 60 and ligne.rstrip().endswith(":"))
+    return bool(SOUS_TITRE_NU.match(ligne.strip().rstrip(":").strip())) or (len(ligne) < 60 and ligne.rstrip().endswith(":"))
 
 
 def section_61(rcp: str) -> str:

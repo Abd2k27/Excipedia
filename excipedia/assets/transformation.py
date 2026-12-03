@@ -2,7 +2,7 @@
 
 Assets : sections_61 (le texte de la section 6.1 « Liste des excipients » de chaque RCP de l'ANSM),
 sections_61_ema (la même chose pour les RCP de l'EMA, en PDF), excipients_bruts (ces listes découpées :
-une ligne par excipient mentionné, avec la source).
+une ligne par excipient mentionné, avec la source), excipients_classes (les catégories suivies, par médicament).
 Prévus : medicaments, groupes_generiques.
 """
 from pathlib import Path
@@ -11,6 +11,7 @@ import dagster as dg
 import duckdb
 
 from excipedia.assets.extraction import dossier_donnees, lire_csv
+from excipedia.classement import charger_categories, classer, normaliser_nom
 from excipedia.parsing import VERSION_61, decouper_61, decoder_rcp, extraire_61, libelle_suspect
 from excipedia.parsing_ema import VERSION_61_EMA, pdf_en_texte, rcps_du_pdf, texte_pour
 
@@ -30,9 +31,15 @@ COLONNES_SECTIONS_EMA = {
     "cis": "VARCHAR", "code_ema": "VARCHAR", "sha256": "VARCHAR", "version": "INTEGER", "methode": "VARCHAR",
     "texte": "VARCHAR",
 }
+COLONNES_CLASSES = {
+    "cis": "VARCHAR", "source": "VARCHAR", "categorie": "VARCHAR", "presence": "VARCHAR", "preuve": "VARCHAR",
+    "libelles": "VARCHAR",
+}
+# Comment une catégorie est présente, de la plus directe à la plus faible.
+PRESENCES = ("directe", "melange", "trace")
 COLONNES_EXCIPIENTS = {
     "cis": "VARCHAR", "source": "VARCHAR", "ordre": "INTEGER", "partie": "VARCHAR", "libelle": "VARCHAR",
-    "numero_e": "VARCHAR",
+    "nom_normalise": "VARCHAR", "numero_e": "VARCHAR",
     "precision": "VARCHAR", "contenu_dans": "VARCHAR", "trace": "BOOLEAN", "aucun_excipient": "BOOLEAN",
     "a_verifier": "BOOLEAN", "suspect": "BOOLEAN", "texte_source": "VARCHAR",
 }
@@ -216,7 +223,8 @@ def sections_61_ema_rattaches(sections_61_ema: str) -> dg.AssetCheckResult:
     group_name="transformation",
     description="Chaque section 6.1 découpée en excipients, une ligne par excipient mentionné, dans l'ordre du RCP : "
     "partie (noyau, pelliculage…), libellé brut, numéro E, précision, mélange qui le contient, trace "
-    "(« peut contenir »), source (ansm ou ema). Aucun regroupement ni classement ici. "
+    "(« peut contenir »), source (ansm ou ema), nom normalisé (minuscules, fautes fréquentes corrigées). "
+    "Aucun classement ici. "
     "Renvoie le chemin du fichier Parquet.",
 )
 def excipients_bruts(
@@ -229,6 +237,7 @@ def excipients_bruts(
                 continue
             for ordre, excipient in enumerate(decouper_61(section["texte"]), start=1):
                 lignes.append({"cis": section["cis"], "source": source, "ordre": ordre,
+                               "nom_normalise": normaliser_nom(excipient["libelle"]),
                                "suspect": libelle_suspect(excipient), **excipient})
 
     fichier = dossier_donnees() / "intermediaire" / "excipients_bruts" / (
@@ -290,4 +299,87 @@ def excipients_bruts_suspects(excipients_bruts: str) -> dg.AssetCheckResult:
             "suspects": len(suspects),
             "exemples": dg.MetadataValue.md(exemples or "aucun"),
         },
+    )
+
+
+# --- Classement dans les catégories suivies ---------------------------------------------------------
+
+
+def presence(ligne: dict) -> str:
+    if ligne["trace"]:
+        return "trace"
+    return "melange" if ligne["contenu_dans"] else "directe"
+
+
+@dg.asset(
+    group_name="transformation",
+    description="Les catégories suivies (categories.yaml : lactose, gélatine, éthanol, soja…) présentes dans chaque "
+    "médicament : une ligne par (médicament, catégorie), avec la présence la plus directe (directe, dans un "
+    "mélange, trace « peut contenir »), la preuve (nom ou numéro E seul) et les libellés du RCP qui l'ont "
+    "déclenchée. Renvoie le chemin du fichier Parquet.",
+)
+def excipients_classes(context: dg.AssetExecutionContext, excipients_bruts: str) -> dg.MaterializeResult:
+    categories = charger_categories()
+    trouves: dict[tuple[str, str], dict] = {}
+    for ligne in lire_parquet(Path(excipients_bruts)):
+        if ligne["aucun_excipient"]:
+            continue
+        for code, preuve in classer(ligne, categories)[0].items():
+            cle = (ligne["cis"], code)
+            resultat = trouves.setdefault(cle, {"cis": ligne["cis"], "source": ligne["source"], "categorie": code,
+                                                "presence": "trace", "preuve": "numero_e", "libelles": []})
+            if PRESENCES.index(presence(ligne)) < PRESENCES.index(resultat["presence"]):
+                resultat["presence"] = presence(ligne)
+            if preuve == "nom":
+                resultat["preuve"] = "nom"
+            if ligne["libelle"] not in resultat["libelles"]:
+                resultat["libelles"].append(ligne["libelle"])
+    lignes = [{**r, "libelles": " ; ".join(r["libelles"])} for r in trouves.values()]
+
+    fichier = dossier_donnees() / "intermediaire" / "excipients_classes" / (
+        Path(excipients_bruts).name.replace("excipients_bruts_", "excipients_classes_")
+    )
+    ecrire_parquet(lignes, fichier, COLONNES_CLASSES, tri="cis, categorie")
+
+    tableau = ["| Catégorie | Médicaments | dont seulement dans un mélange | dont seulement en trace |", "|---|---|---|---|"]
+    for c in categories:
+        des = [l for l in lignes if l["categorie"] == c.code]
+        tableau.append(f"| {c.libelle} | {len(des)} | {sum(l['presence'] == 'melange' for l in des)} "
+                       f"| {sum(l['presence'] == 'trace' for l in des)} |")
+    context.log.info(f"{len(lignes)} couples (médicament, catégorie)")
+    return dg.MaterializeResult(
+        value=str(fichier),
+        metadata={
+            "lignes": len(lignes),
+            "medicaments": len({l["cis"] for l in lignes}),
+            "par_categorie": dg.MetadataValue.md("\n".join(tableau)),
+            "fichier": dg.MetadataValue.path(str(fichier)),
+        },
+    )
+
+
+@dg.asset_check(
+    asset=excipients_classes,
+    description="Aucun nom à revoir : un nom qui contient une racine de catégorie (« alcool », « sucr »…) sans être "
+    "ni classé ni exclu, ou un excipient classé par son seul numéro E (le nom dit autre chose). Avertissement : "
+    "à examiner, puis à régler dans categories.yaml.",
+    additional_ins={"excipients_bruts": dg.AssetIn("excipients_bruts")},
+)
+def excipients_classes_a_revoir(excipients_classes: str, excipients_bruts: str) -> dg.AssetCheckResult:
+    categories = charger_categories()
+    cas: dict[tuple[str, str, str], set[str]] = {}
+    for ligne in lire_parquet(Path(excipients_bruts)):
+        if ligne["aucun_excipient"]:
+            continue
+        trouvees, revoir = classer(ligne, categories)
+        motifs = [(c, "racine sans classement") for c in revoir]
+        motifs += [(c, f"numéro E seul ({ligne['numero_e']})") for c, p in trouvees.items() if p == "numero_e"]
+        for code, raison in motifs:
+            cas.setdefault((code, raison, ligne["libelle"]), set()).add(ligne["cis"])
+    exemples = [f"- {code} · {raison} : « {libelle[:100]} » ({len(cis)} méd., ex. {min(cis)})"
+                for (code, raison, libelle), cis in sorted(cas.items(), key=lambda x: -len(x[1]))]
+    return dg.AssetCheckResult(
+        passed=not cas,
+        severity=dg.AssetCheckSeverity.WARN,
+        metadata={"a_revoir": len(cas), "exemples": dg.MetadataValue.md("\n".join(exemples[:50]) or "aucun")},
     )

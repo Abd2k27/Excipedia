@@ -169,3 +169,19 @@ def test_aucun_excipient():
 def test_parentheses_desequilibrees_a_verifier():
     (ligne,) = decouper_61("Opadry jaune (hypromellose, talc")
     assert ligne["a_verifier"] and libelle_suspect(ligne)
+
+
+def test_sous_titre_sans_deux_points_seul_sur_sa_ligne():
+    lignes = decouper_61("Noyau du comprimé\nLactose, talc.\nPelliculage\nHypromellose\nEncre d'impression")
+    assert [(l["partie"], l["libelle"]) for l in lignes] == [
+        ("Noyau du comprimé", "Lactose"), ("Noyau du comprimé", "talc"),
+        ("Pelliculage", "Hypromellose"),
+        ("Pelliculage", "Encre d'impression"),  # en dernière ligne : un excipient, pas un sous-titre
+    ]
+    # « Solution d'hydroxyde de sodium » ou « Poudre de cellulose » ne sont pas des sous-titres.
+    assert [l["libelle"] for l in decouper_61("Poudre de cellulose\nTalc")] == ["Poudre de cellulose", "Talc"]
+
+
+def test_trace_en_tete_d_excipient():
+    lignes = decouper_61("Talc.\nPeut contenir des traces de soja.\nLes arômes contiennent des traces d’éthanol")
+    assert [(l["libelle"], l["trace"]) for l in lignes] == [("Talc", False), ("soja", True), ("éthanol", True)]

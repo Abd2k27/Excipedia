@@ -141,6 +141,21 @@ MOTS_PARTIE = re.compile(
     re.I,
 )
 
+# Sous-titre de partie écrit seul sur sa ligne, sans « : » (« Noyau du comprimé », « Pelliculage »).
+# On n'en reconnaît que par leur premier mot, et sans chiffre, pour ne pas prendre « Poudre de cellulose »
+# ou « Solution d'hydroxyde de sodium » pour des sous-titres.
+SOUS_TITRE_NU = re.compile(
+    r"^(?:contenu|noyau|enveloppe|pelliculage|pellicule|enrobage|encre|corps|t[êe]te|coque|composition|"
+    r"comprim[ée]s?|g[ée]lules?|capsules?|couche|solvant|rev[êe]tement)\b[^\d()]{0,55}$",
+    re.I,
+)
+
+
+def est_sous_titre_nu(ligne: str) -> bool:
+    """Ligne qui n'est qu'un sous-titre de partie sans « : » ; pas de virgule (sinon c'est une liste)."""
+    return bool(SOUS_TITRE_NU.match(nettoyer_libelle(ligne))) and not any(c in ligne for c in ",;:")
+
+
 NUMERO_E = re.compile(r"^E\s?(\d{3,4}[a-z]?)(?:\s?\(?([ivx]+)\)?)?$", re.I)
 NUMERO_E_EN_FIN = re.compile(r"\s*[-–]?\s*\bE\s?(\d{3,4}[a-z]?)$", re.I)
 PREFIXES_COMPOSITION = re.compile(
@@ -148,6 +163,15 @@ PREFIXES_COMPOSITION = re.compile(
     re.I,
 )
 PREFIXES_TRACE = re.compile(r"^(?:peut contenir|pouvant contenir|contient des traces d[e’'])\s*:?\s*", re.I)
+# La même mention, en tête d'un excipient hors parenthèses : « Peut contenir des traces de soja. »,
+# « Les arômes contiennent des traces d'éthanol », « traces de sulfites ».
+TRACE_EN_TETE = re.compile(
+    r"^(?:(?:le comprim[ée]|les ar[ôo]mes)\s+)?(?:peu(?:t|vent)|pouvant)\s+(?:[ée]galement\s+|aussi\s+)?contenir\s+"
+    r"(?:des\s+traces\s+)?(?:de\s+la\s+|de\s+l[’']\s?|du\s+|des\s+|de\s+|d[’']\s?)?"
+    r"|^(?:les ar[ôo]mes\s+)?contiennent\s+des\s+traces\s+d(?:e\s+|[’']\s?)"
+    r"|^traces?\s+d(?:e\s+|[’']\s?)",
+    re.I,
+)
 ARTICLES = re.compile(r"^(?:de la |du |des |de l[’']\s?|d[’']\s?|de |la |le |les |l[’']\s?|une? )", re.I)
 # Virgule ou point-virgule qui sépare deux excipients, pas la virgule d'un nombre décimal (« 16,792 mg »).
 SEPARATEUR = re.compile(r"[;]|,(?!\d)|(?<!\d),")
@@ -305,7 +329,13 @@ def decouper_61(texte: str) -> list[dict]:
 
     resultat: list[dict] = []
     partie = None
-    for ligne in separer_phrases(recoller_lignes([l.strip() for l in texte.split("\n") if l.strip()])):
+    lignes = separer_phrases(recoller_lignes([l.strip() for l in texte.split("\n") if l.strip()]))
+    for n, ligne in enumerate(lignes):
+        # « Pelliculage » seul sur sa ligne, suivi d'autres lignes : un sous-titre. En dernière ligne, c'est
+        # un excipient (« Encre d'impression »).
+        if n < len(lignes) - 1 and est_sous_titre_nu(ligne):
+            partie = nettoyer_libelle(ligne)
+            continue
         if profondeur_finale(ligne) != 0:  # parenthèses déséquilibrées : on garde la ligne entière
             resultat.append({"partie": partie, "libelle": nettoyer_libelle(ligne), "numero_e": None,
                              "precision": None, "contenu_dans": None, "trace": False, "a_verifier": True,
@@ -334,7 +364,10 @@ def decouper_61(texte: str) -> list[dict]:
             if nettoyer_libelle(item).lower() in TEXTES_AUCUN or not nettoyer_libelle(item):
                 continue
             item = ARTICLES.sub("", item) if parent else item
-            resultat += analyser_item(item, partie, parent, False)
+            trace = TRACE_EN_TETE.match(item)
+            if trace and item[trace.end():].strip():
+                item = item[trace.end():]
+            resultat += analyser_item(item, partie, parent, bool(trace))
     return resultat
 
 

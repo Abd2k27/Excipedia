@@ -8,8 +8,8 @@ On coche au fur et à mesure. Durées indicatives pour deux personnes.
 - [x] Vérifier les sources : fichiers de la base publique des médicaments, section 6.1 des RCP (test sur l'oméprazole)
 - [x] Conditions de réutilisation : jeu ANSM sous Licence Ouverte ; citer la source et la date de mise à jour,
       ne pas laisser croire à une caution de l'ANSM
-- [ ] Fixer la liste des catégories suivies : lactose, gélatine, alcool, aspartame, arachide, soja, blé, saccharose,
-      sorbitol, parabènes, colorants azoïques, dioxyde de titane…
+- [x] Fixer la liste des catégories suivies : lactose, gélatine, alcool, aspartame, arachide, soja, blé, saccharose,
+      sorbitol, parabènes, colorants azoïques, dioxyde de titane (12, dans `categories.yaml`)
 
 ## Phase 1 : squelette et prise en main de Dagster (≈ 2 jours)
 
@@ -53,8 +53,13 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       un RCP par forme dans l'Annexe I, relié au CIS par RCP unique, nom exact, puis dosage + forme ; la 6.1
       découpée par dosage (74 sur 607) réduite au morceau du bon dosage ; dans le doute « non_rattache ».
       `excipients_bruts` lit les deux sources (colonne `source` : ansm / ema)
-- [ ] Regrouper les noms d'excipients (variantes d'orthographe, numéros E)
-- [ ] `categories.yaml` et classement (piège : « alcool benzylique » n'est pas de l'alcool éthylique)
+- [x] 3d. Nom normalisé (`nom_normalise` : minuscules, fautes fréquentes ; 4 243 → 3 993 noms distincts) ;
+      `categories.yaml` (motifs, exclusions, numéros E, racines) et asset `excipients_classes` : une ligne par
+      (médicament, catégorie), présence directe / dans un mélange / en trace, preuve par le nom ou le numéro E seul.
+      7 296 médicaments ont au moins une catégorie. Contrôle « à revoir » (avertissement) : 6 RCP qui se contredisent
+      (« Oxyde de fer rouge (E 110) »). Corrigé au passage : 1 360 sous-titres sans « : » lus comme des excipients,
+      et les « Peut contenir des traces de… » hors parenthèses
+- [ ] Regrouper les 200 noms les plus fréquents en substances (si l'outil de recherche en a besoin)
 - [ ] Annoter ≈ 200 RCP à la main et mesurer la précision de l'extraction
 - [ ] Contrôles sur les données (groupes vides, taux d'excipients non classés…)
 - [ ] Contrôle de concordance : chaque excipient à effet notoire déclaré par l'ANSM doit être retrouvé dans notre 6.1
@@ -96,3 +101,4 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-11-27 | Environnement : `venv` + `pip` | Déjà connu, pas de nouvel outil à apprendre en même temps |
 | 2026-11-30 | Source : jeu « ANSM Open Data » (data.gouv) au lieu des pages du site actuel | Le site ferme en janvier 2027 ; Licence Ouverte claire ; RCP en HTML statique avec empreinte sha256 et repères stables pour la section 6.1. La table `composant` ne contient pas les excipients : on lit toujours la 6.1 |
 | 2026-12-02 | Deuxième source : RCP de l'EMA pour les AMM centralisées | L'ANSM n'en publie aucun ; l'index JSON de l'EMA donne la version française et la date de mise à jour ; réutilisation permise en citant l'EMA. Couverture : 89,8 % → ≈ 99,9 % |
+| 2026-12-03 | Catégories : motifs + exclusions + racines, classement par précaution sur le numéro E | Un mot seul piège (« alcool polyvinylique », « saccharine ») ; l'exclusion retire le nom entier avant de chercher ; un nom inconnu proche d'une catégorie n'est jamais classé en silence mais listé « à revoir » |

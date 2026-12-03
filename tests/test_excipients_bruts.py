@@ -107,3 +107,35 @@ def test_deux_sources(tmp_path):
     ]
     assert resultat.metadata["medicaments_ema"] == 1
     assert excipients_bruts_complets(resultat.value, str(sections), str(sections_ema)).passed
+
+
+def test_classement_par_medicament(tmp_path):
+    from excipedia.assets.transformation import excipients_classes, excipients_classes_a_revoir
+
+    sections = fausses_sections(tmp_path, {
+        "111": "Noyau : lactose monohydraté, alcool polyvinylique.\nEncre : gomme laque (contient de la lécithine de soja)",
+        "222": "Saccharose.\nPeut contenir des traces de soja.",
+        "333": "Aucun.",
+    })
+    bruts = lancer(sections).value
+    assert lire_parquet(Path(bruts))[0]["nom_normalise"] == "lactose monohydraté"
+
+    resultat = excipients_classes(context=dg.build_asset_context(), excipients_bruts=bruts)
+    lignes = {(l["cis"], l["categorie"]): l for l in lire_parquet(Path(resultat.value))}
+    assert set(lignes) == {("111", "lactose"), ("111", "soja"), ("222", "saccharose"), ("222", "soja")}
+    assert lignes[("111", "soja")]["presence"] == "melange"  # seulement dans l'encre
+    assert lignes[("111", "soja")]["libelles"] == "lécithine de soja"
+    assert lignes[("222", "soja")]["presence"] == "trace"
+    assert excipients_classes_a_revoir(resultat.value, bruts).passed
+
+
+def test_classement_a_revoir(tmp_path):
+    from excipedia.assets.transformation import excipients_classes, excipients_classes_a_revoir
+
+    bruts = lancer(fausses_sections(tmp_path, {"111": "Alcool cétéarylique, oxyde de fer rouge (E110)"})).value
+    resultat = excipients_classes(context=dg.build_asset_context(), excipients_bruts=bruts)
+    controle = excipients_classes_a_revoir(resultat.value, bruts)
+    assert not controle.passed and controle.severity == dg.AssetCheckSeverity.WARN
+    assert controle.metadata["a_revoir"].value == 2
+    assert "racine sans classement" in controle.metadata["exemples"].value
+    assert "numéro E seul (E110)" in controle.metadata["exemples"].value

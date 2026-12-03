@@ -1,6 +1,161 @@
-# Dictionnaire des catégories d'excipients : quels noms rattacher à quelle catégorie.
-# Exemple de forme prévue (à remplir à l'étape du parsing) :
+# Dictionnaire des catégories d'excipients suivies par Excipedia.
 #
-# lactose:
-#   libelle: Lactose
-#   motifs: ["lactose"]
+# Pour chaque catégorie :
+#   libelle     nom affiché
+#   note        pourquoi elle est suivie, et le piège éventuel
+#   motifs      expressions régulières cherchées dans le nom normalisé, en minuscules et SANS accents
+#               (« \b » = limite de mot : « \bethanol\b » ne trouve pas « phénoxyéthanol »)
+#   exclusions  expressions retirées du nom AVANT de chercher les motifs : d'autres substances au nom proche
+#               (« alcool benzylique » n'est pas de l'alcool éthylique)
+#   numeros_e   numéros E qui suffisent à classer, quel que soit le nom écrit. Par précaution, un excipient
+#               classé par son seul numéro E (« Oxyde de fer rouge (E 110) » : le RCP se contredit) reste classé,
+#               mais il est listé par le contrôle « à revoir »
+#   racines     mots qui doivent attirer l'attention : un nom qui contient une racine sans être ni classé ni exclu
+#               est listé par le contrôle « à revoir » (nouvelle variante, ou nouveau piège)
+#
+# Référence : la liste européenne des « excipients à effet notoire » (annexe de la ligne directrice de la
+# Commission européenne sur les excipients dans l'étiquetage et la notice), que suit aussi l'ANSM.
+# Excipedia informe ; il ne remplace ni le RCP officiel ni l'avis d'un pharmacien ou d'un médecin.
+
+lactose:
+  libelle: Lactose
+  note: Intolérance au lactose, galactosémie. Le lactose peut se cacher dans un mélange (Cellactose, Opadry).
+  motifs: ['\blactose\b', '\bcellactose\b', '\bmicrocelac\b', '\bludipress\b']
+  exclusions: ['\bgalactose\b']
+  racines: [lactos]
+
+gelatine:
+  libelle: Gélatine
+  note: >-
+    D'origine animale (porc, bœuf ou poisson) ; le RCP ne précise presque jamais laquelle, et Excipedia ne la
+    devine pas. « Amidon prégélatinisé » n'a rien à voir.
+  motifs: ['\bgelatine\b', '\bgelatin\b']
+  exclusions: ['gelatinise']
+  racines: [gelatin]
+
+ethanol:
+  libelle: Alcool (éthanol)
+  note: >-
+    Seul l'alcool éthylique compte. Beaucoup d'« alcools » n'en sont pas : alcool polyvinylique, benzylique,
+    cétylique, isopropylique, méthanol… Les alcoolats et alcoolatures (extraits d'arôme) en contiennent, comme
+    les alcools dénaturés (« alcool SDA 35 », « alcool méthylique industriel », éthanol dénaturé au méthanol).
+  # « alcool » seul ne compte que s'il est suivi de rien ou d'un mot qui désigne l'éthanol ; un autre alcool
+  # inconnu (« alcool cétéarylique ») n'est donc pas classé, mais signalé par le contrôle « à revoir ».
+  motifs:
+    - '\bethanol\b'
+    - '\balcool ethylique\b'
+    - '\balcool(?= *(?:$|[,;)]|deshydrate|absolu|anhydre|denature|a 96|96|ethylique))'
+    - '\balcoolat'
+    - '\bsolution alcoolique\b'
+    - '\balcool sda\b'
+    - '\balcool methylique industriel\b'
+  exclusions:
+    # alcool polyvinylique, sous toutes ses orthographes (polyvinilique, polyvynilique, poly-alcool vinylque…)
+    - '\bpoly\W*alcool\w*\W*(?:de\W*)?\w*v[iy]n[iy]l\w*'
+    - '\balcool\w*\W*(?:de\W*)?(?:poly\W*)?\w*v[iy]n[iy]l\w*'
+    - '\bpolyalcool\w*'
+    - '\b\w*v[iy]n[iy]l\w*\W+alcool\b'
+    # ordre anglais (« isopropyl alcool ») ou parenthèse (« cétylique (alcool) ») : seul « ethyl alcool » est de l'éthanol
+    - '\b(?:iso)?(?:propyl|butyl|cetyl|stearyl|cetostearyl|benzyl|phenyl\W?ethyl|lauryl|myristyl|oleyl)\w*\W+alcool\b'
+    - '\balcool poly\b'   # « (alcool poly) vinylique » : parenthèse mal placée dans le RCP
+    - '\balcool (?:benzylique|dichlorobenzylique|phenylethylique|phenethyl\w*|cinnam\w*|anis\w*|d.anisyle|amyl\w*|polyacrylique)'
+    - '\balcool (?:n\W?|tert\W?|iso)?(?:propylique|butyl\w*|butyrique|isopropylique|isobutylique)'
+    - '\balcool de n\W?butyl\w*'
+    - '\bn\W?(?:butyl\s?alcool|alcool butyrique)'
+    - '\balcool (?:cetylique|stearylique|cetostearylique|oleique|oleylique|myristylique|myristique|laurylique|behenylique|lanolique|arachidique)'
+    - '\balcools? (?:gras|c\d+)\w*(?: de c\d+ a c\d+)?'
+    - '\balcools? de (?:lanoline|graisse de laine)'
+    - '\besters? (?:des |de l.|d.)?alcools?(?: (?:ethylique|amylique|gras)(?: et \w+)?)?'
+    - '\balcool methylique(?! industriel)'
+    - '\bmethanol\w*(?: denature)?(?: \d+ op)?'
+    - '\b(?:di|tri)ethanol\w*'
+    - '\bphenoxyethanol\b'
+  racines: [alcool, ethanol]
+
+aspartame:
+  libelle: Aspartame
+  note: Source de phénylalanine, à éviter en cas de phénylcétonurie.
+  motifs: ['\ba?aspartame?\b']
+  numeros_e: [E951]
+  racines: [aspart]
+
+arachide:
+  libelle: Arachide
+  note: Allergie à l'arachide (huile d'arachide) ; risque croisé possible avec le soja.
+  motifs: ['\barachide\b', '\bcacahuete\b']
+  exclusions: ['arachidique', 'arachidyl']
+  racines: [arachid]
+
+soja:
+  libelle: Soja
+  note: >-
+    Allergie au soja ; souvent dans un mélange (encre, Opadry) ou une huile. La « lécithine » sans origine n'est
+    pas classée : Excipedia ne devine pas.
+  motifs: ['\bsoja\b', '\bsoya\b']
+  racines: [soj, soy]
+
+ble:
+  libelle: Blé (gluten)
+  note: Maladie cœliaque. L'amidon de blé peut contenir du gluten ; le « blé noir » (sarrasin) n'est pas du blé.
+  motifs: ['\bble\b', '\bfroment\b', '\bgluten\b']
+  exclusions: ['ble noir', '\bsans gluten\b']
+  racines: [gluten, froment]
+
+saccharose:
+  libelle: Saccharose (sucre)
+  note: >-
+    Intolérance au fructose, diabète. Les sphères de sucre en contiennent. Les esters de saccharose (stéarate,
+    palmitate) et le sucralose n'en sont pas.
+  motifs: ['\bsaccharose\b', '\bsucrose\b', '\bsucres?\b']
+  exclusions:
+    - '(?:stearate|palmitate|laurate|esters?|acetate isobutyrate|octaacetate) (?:de |d.)?(?:saccharose|sucrose)'
+    - '\bsaccharin\w*'      # édulcorant (E954), sans sucre
+    - '\bsucralose\b'        # édulcorant (E955), sans sucre
+    - '\bpolysaccharides?\b'
+  racines: [sacchar, sucr]
+
+sorbitol:
+  libelle: Sorbitol
+  note: Intolérance au fructose. Les « anhydrides de sorbitol » (sorbitan) n'en sont pas.
+  motifs: ['\bsorbitol\b']
+  exclusions: ['anhydrides? de sorbitol']
+  numeros_e: [E420]
+  racines: [sorbitol]
+
+parabenes:
+  libelle: Parabènes
+  note: Conservateurs ; réactions allergiques possibles.
+  motifs: ['parah?ydroxybenzoate', 'parhydroxybenzoate', 'parabene', '\bhydroxybenzoate de']
+  exclusions: ['\baldehyde parahydroxybenzoique\b']
+  numeros_e: [E214, E215, E216, E217, E218, E219]
+  racines: [hydroxybenzo, paraben]
+
+colorants_azoiques:
+  libelle: Colorants azoïques
+  note: >-
+    Réactions allergiques possibles. Seuls les colorants azoïques comptent : le jaune de quinoléine (E104) et
+    l'indigotine (E132) n'en sont pas.
+  motifs:
+    - '\btartrazi\w*'
+    - '\bjaune orange\b'          # jaune orangé S / FCF (E110), quelle que soit la suite
+    - '\bjaune soleil\b'
+    - '\bsunset\b'
+    - '\bazorubine\b'
+    - '\bcarmoisine\b'
+    - '\bamarante\b'
+    - '\bponceau\b'
+    - '\brouge cochenille a\b'
+    - '\brouge allura\b'
+    - '\ballura red\b'
+    - '\bnoir brillant bn\b'
+    - '\bbrun ht\b'
+    - '\blitholrubine\b'
+  numeros_e: [E102, E110, E122, E123, E124, E129, E151, E154, E155, E180]
+  racines: [azoique]
+
+dioxyde_de_titane:
+  libelle: Dioxyde de titane
+  note: Colorant blanc interdit dans les aliments en Europe depuis 2022, encore autorisé dans les médicaments.
+  motifs: ['\btitane\b', '\btitanium\b']
+  numeros_e: [E171]
+  racines: [titan]

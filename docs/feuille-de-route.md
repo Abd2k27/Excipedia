@@ -45,8 +45,10 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 - [x] 3a. Asset `sections_61` : texte de la 6.1 des RCP ANSM entre les repères `RcpListeExcipients` et
       `RcpIncompatibilites`, secours par le titre (51 RCP), réparation d'un RCP doublement encodé ;
       8 644 sur 8 644 trouvées ; Parquet ; ne relit que les RCP dont le sha256 a changé
-- [ ] 3b. Découper la liste en excipients (sous-titres « Enveloppe : », parenthèses imbriquées, <br> au milieu
-      d'un nom, « Aucun » / « Sans objet », apostrophes perdues), avec tests
+- [x] 3b. Asset `excipients_bruts` : une ligne par excipient mentionné (partie, libellé, numéro E, précision,
+      mélange parent, trace « peut contenir ») ; 82 019 lignes pour 8 644 médicaments, 0,22 % de libellés suspects.
+      Les « apostrophes perdues » étaient des caractères Windows invisibles (0x92), traduits dans `sections_61`
+      (méthode version 2). La soja n'apparaît que dans un mélange (encre, Opadry…) pour 60 des 185 médicaments concernés
 - [ ] PDF de l'EMA : choisir la bibliothèque de lecture (licence permissive), repérer chaque « 6.1 Liste des
       excipients » ; un PDF couvre plusieurs formes et la 6.1 peut être découpée par dosage → relier chaque
       morceau au bon CIS (forme + dosage)

@@ -1,5 +1,5 @@
 """Tests de la lecture de la section 6.1, sur des morceaux de HTML calqués sur de vrais RCP de l'ANSM."""
-from excipedia.parsing import decoder_rcp, extraire_61, html_en_lignes
+from excipedia.parsing import decoder_rcp, decouper_61, extraire_61, html_en_lignes, libelle_suspect
 
 # Forme habituelle (MOPRAL 20 mg, CIS 64103828) : ancres, sous-titres soulignés, <br> au milieu d'une liste.
 MOPRAL = """
@@ -75,3 +75,97 @@ def test_repare_un_double_encodage_melange():
     texte, repare = decoder_rcp(abime.encode("utf-8"))
     assert repare
     assert texte == "6.1.    Liste des excipients : lactose monohydraté, l’enveloppe, déjà bon"
+
+
+def test_traduit_les_caracteres_windows_invisibles():
+    # Dans 1 562 sections 6.1, l'apostrophe est le caractère de contrôle 0x92 (invisible), « œ » est 0x9C.
+    assert html_en_lignes("<p>copolymère d\x92acrylate, lysozyme d\x92\x9cuf</p>") == ["copolymère d’acrylate, lysozyme d’œuf"]
+
+
+# --- Découpage en excipients ----------------------------------------------------------------------
+
+
+def resume(texte: str) -> list[tuple]:
+    """(partie, libelle, numero_e, contenu_dans, trace) de chaque ligne, pour des comparaisons lisibles."""
+    return [(l["partie"], l["libelle"], l["numero_e"], l["contenu_dans"], l["trace"]) for l in decouper_61(texte)]
+
+
+def test_liste_a_virgules_et_numeros_e():
+    assert resume("Talc, dioxyde de titane (E 171), oxyde de fer jaune (E172), stéarate de magnésium.") == [
+        (None, "Talc", None, None, False),
+        (None, "dioxyde de titane", "E171", None, False),
+        (None, "oxyde de fer jaune", "E172", None, False),
+        (None, "stéarate de magnésium", None, None, False),
+    ]
+
+
+def test_un_excipient_par_ligne_avec_puces():
+    assert [l["libelle"] for l in decouper_61("- Mannitol\n- Povidone K30\n• Talc")] == ["Mannitol", "Povidone K30", "Talc"]
+
+
+def test_sous_titres_seuls_ou_en_tete_de_ligne():
+    texte = "Noyau du comprimé :\nLactose, talc.\nPelliculage : hypromellose, macrogol 400."
+    assert [(l["partie"], l["libelle"]) for l in decouper_61(texte)] == [
+        ("Noyau du comprimé", "Lactose"), ("Noyau du comprimé", "talc"),
+        ("Pelliculage", "hypromellose"), ("Pelliculage", "macrogol 400"),
+    ]
+
+
+def test_ouvre_les_melanges_et_garde_les_allergenes_caches():
+    # L'encre de MOPRAL : la lécithine de soja n'apparaît qu'entre parenthèses, deux niveaux plus bas.
+    texte = "gélatine, encre (contenant de la laque (E 904), de l’antimousse à base de silicone,de la lécithine de soja (E 322))"
+    assert resume(texte) == [
+        (None, "gélatine", None, None, False),
+        (None, "encre", None, None, False),
+        (None, "laque", "E904", "encre", False),
+        (None, "antimousse à base de silicone", None, "encre", False),
+        (None, "lécithine de soja", "E322", "encre", False),
+    ]
+
+
+def test_melange_annonce_par_deux_points():
+    assert resume("Pelliculage : Opadry II rouge 85G35208 : hypromellose, talc") == [
+        ("Pelliculage", "Opadry II rouge 85G35208", None, None, False),
+        ("Pelliculage", "hypromellose", None, "Opadry II rouge 85G35208", False),
+        ("Pelliculage", "talc", None, "Opadry II rouge 85G35208", False),
+    ]
+
+
+def test_trace_peut_contenir():
+    assert resume("Lactose (pouvant contenir des protéines de lait)")[1] == (None, "protéines de lait", None, "Lactose", True)
+
+
+def test_precisions_et_virgule_decimale():
+    lignes = decouper_61("lactose (16,792 mg/gélule), hydroxyde de sodium (pour ajustement du pH), povidone (K-30)")
+    assert [(l["libelle"], l["precision"]) for l in lignes] == [
+        ("lactose", "16,792 mg/gélule"), ("hydroxyde de sodium", "pour ajustement du pH"), ("povidone", "K-30"),
+    ]
+
+
+def test_deux_points_entre_parentheses_n_est_pas_un_sous_titre():
+    # MOPRAL : un <br> coupe le nom en deux ; « (1 : 1) » n'est pas un sous-titre.
+    lignes = decouper_61("lactose anhydre, copolymère d’acrylate d’éthyle\n(1 : 1) dispersion 30%, mannitol.")
+    assert [(l["partie"], l["libelle"]) for l in lignes] == [
+        (None, "lactose anhydre"), (None, "copolymère d’acrylate d’éthyle dispersion 30%"), (None, "mannitol"),
+    ]
+
+
+def test_ne_coupe_pas_sur_et():
+    assert [l["libelle"] for l in decouper_61("copolymère d’acide méthacrylique et d’acrylate d’éthyle, talc")] == [
+        "copolymère d’acide méthacrylique et d’acrylate d’éthyle", "talc",
+    ]
+
+
+def test_sous_titre_colle_apres_un_point():
+    lignes = decouper_61("stéarate de magnésium.Pelliculage du comprimé : hypromellose")
+    assert [(l["partie"], l["libelle"]) for l in lignes] == [(None, "stéarate de magnésium"), ("Pelliculage du comprimé", "hypromellose")]
+
+
+def test_aucun_excipient():
+    (ligne,) = decouper_61("Sans objet.")
+    assert ligne["aucun_excipient"] and not libelle_suspect(ligne)
+
+
+def test_parentheses_desequilibrees_a_verifier():
+    (ligne,) = decouper_61("Opadry jaune (hypromellose, talc")
+    assert ligne["a_verifier"] and libelle_suspect(ligne)

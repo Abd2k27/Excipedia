@@ -72,3 +72,13 @@ def test_controle(tmp_path):
     controle = sections_61_trouvees(lancer(faux_index(tmp_path, {"a": RCP.format(contenu="Talc."), "b": "<p>rien</p>"})).value)
     assert not controle.passed
     assert controle.metadata["introuvables"].value == "b"
+
+
+def test_une_nouvelle_version_de_la_methode_relit_tout(tmp_path, monkeypatch):
+    index = faux_index(tmp_path, {"111": RCP.format(contenu="Talc.")})
+    lancer(index)
+    monkeypatch.setattr("excipedia.assets.transformation.VERSION_61", 999)  # on a amélioré le code
+
+    resultat = lancer(index)
+    assert resultat.metadata["reutilises"] == 0
+    assert lire_parquet(Path(resultat.value))[0]["version"] == 999

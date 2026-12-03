@@ -35,13 +35,16 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       (index JSON de l'EMA) et `rcp_ema` (RCP français en PDF, un par produit EMA, relié par `code_ema`)
 - [x] Contrôle : part des génériques sans RCP ANSM couverts par l'EMA (≈ 99 % attendu, 970 sur 983 ;
       mesuré le 02/12/2026 : 98,7 %, 0 échec ; couverture totale ANSM + EMA : 9 614 sur 9 627, 99,9 %)
-- [ ] Les ≈ 13 restants (ni ANSM ni EMA en français) : marqués « composition incomplète », avec seulement
-      les excipients à effet notoire
+- [x] Les restants : 20 médicaments sans 6.1 (13 sans RCP ANSM ni EMA en français, 7 PDF EMA non rattachés),
+      marqués « incomplete » dans `medicaments`, avec seulement les excipients à effet notoire déclarés par l'ANSM
 
 ## Phase 3 : transformation (1 à 2 semaines)
 
-- [ ] Assets `medicaments` et `groupes_generiques` (relier toujours par le code CIS, jamais par le nom :
-      MOPRAL ≠ MOPRALPRO)
+- [x] 3e. Assets `medicaments` (9 627 : 8 644 ansm, 963 ema, 20 incomplete ; titulaire, ATC, disponibilité,
+      lien vers le RCP officiel), `groupes_generiques` (1 613 groupes, dont 1 410 comparables ; 240 sans référence
+      active, le princeps ayant disparu ; membres dans un second fichier, un médicament peut être dans 2 ou 3 groupes)
+      et `excipients_effet_notoire` (déclarations de l'ANSM pour 7 927 médicaments, reliées aux catégories par le
+      même classement que la 6.1). Toujours relier par le code CIS, jamais par le nom (MOPRAL ≠ MOPRALPRO)
 - [x] 3a. Asset `sections_61` : texte de la 6.1 des RCP ANSM entre les repères `RcpListeExcipients` et
       `RcpIncompatibilites`, secours par le titre (51 RCP), réparation d'un RCP doublement encodé ;
       8 644 sur 8 644 trouvées ; Parquet ; ne relit que les RCP dont le sha256 a changé
@@ -102,3 +105,4 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-11-30 | Source : jeu « ANSM Open Data » (data.gouv) au lieu des pages du site actuel | Le site ferme en janvier 2027 ; Licence Ouverte claire ; RCP en HTML statique avec empreinte sha256 et repères stables pour la section 6.1. La table `composant` ne contient pas les excipients : on lit toujours la 6.1 |
 | 2026-12-02 | Deuxième source : RCP de l'EMA pour les AMM centralisées | L'ANSM n'en publie aucun ; l'index JSON de l'EMA donne la version française et la date de mise à jour ; réutilisation permise en citant l'EMA. Couverture : 89,8 % → ≈ 99,9 % |
 | 2026-12-03 | Catégories : motifs + exclusions + racines, classement par précaution sur le numéro E | Un mot seul piège (« alcool polyvinylique », « saccharine ») ; l'exclusion retire le nom entier avant de chercher ; un nom inconnu proche d'une catégorie n'est jamais classé en silence mais listé « à revoir » |
+| 2026-12-03 | Les déclarations de l'ANSM passent par le même classement que la 6.1 | Une seule source de vérité (`categories.yaml`) ; pas de table de correspondance à tenir à la main |

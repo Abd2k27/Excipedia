@@ -74,3 +74,21 @@ def test_preuve_par_numero_e_seul():
     assert categories("Jaune orangé S", numero_e="E110") == {"colorants_azoiques": "nom"}
     # Le RCP se contredit : classé par précaution, mais la preuve le dit.
     assert categories("Oxyde de fer rouge", numero_e="E110") == {"colorants_azoiques": "numero_e"}
+
+
+@pytest.mark.parametrize("libelle, attendu", [
+    ("Colorant(s) azoïque(s)", "colorants_azoiques"),
+    ("Laque nouvelle rouge coccine", "colorants_azoiques"),
+    ("Noir brillant (E151)", "colorants_azoiques"),
+    ("Huile d'arachide raffinée", "arachide"),
+    ("Polydextrose (glucose + sorbitol)", "sorbitol"),
+])
+def test_libelles_de_l_ansm(libelle, attendu):
+    """Les libellés de la table « excipient_effet_notoire » passent par le même classement que la 6.1."""
+    assert attendu in categories(libelle)
+
+
+@pytest.mark.parametrize("libelle", ["Epilactose", "Acide parahydroxybenzoïque", "Alcool phénoxyéthylique",
+                                     "Alcool cétylstéarylique et éther cétostéarylique de macrogol"])
+def test_libelles_de_l_ansm_non_classes_et_pas_a_revoir(libelle):
+    assert not categories(libelle) and not a_revoir(libelle)

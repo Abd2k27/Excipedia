@@ -21,7 +21,7 @@ lactose:
   libelle: Lactose
   note: Intolérance au lactose, galactosémie. Le lactose peut se cacher dans un mélange (Cellactose, Opadry).
   motifs: ['\blactose\b', '\bcellactose\b', '\bmicrocelac\b', '\bludipress\b']
-  exclusions: ['\bgalactose\b']
+  exclusions: ['\bgalactose\b', '\bepilactose\b']
   racines: [lactos]
 
 gelatine:
@@ -58,11 +58,11 @@ ethanol:
     # ordre anglais (« isopropyl alcool ») ou parenthèse (« cétylique (alcool) ») : seul « ethyl alcool » est de l'éthanol
     - '\b(?:iso)?(?:propyl|butyl|cetyl|stearyl|cetostearyl|benzyl|phenyl\W?ethyl|lauryl|myristyl|oleyl)\w*\W+alcool\b'
     - '\balcool poly\b'   # « (alcool poly) vinylique » : parenthèse mal placée dans le RCP
-    - '\balcool (?:benzylique|dichlorobenzylique|phenylethylique|phenethyl\w*|cinnam\w*|anis\w*|d.anisyle|amyl\w*|polyacrylique)'
+    - '\balcool (?:benzylique|dichlorobenzylique|phenylethylique|phenoxyethylique|phenethyl\w*|cinnam\w*|anis\w*|d.anisyle|amyl\w*|polyacrylique)'
     - '\balcool (?:n\W?|tert\W?|iso)?(?:propylique|butyl\w*|butyrique|isopropylique|isobutylique)'
     - '\balcool de n\W?butyl\w*'
     - '\bn\W?(?:butyl\s?alcool|alcool butyrique)'
-    - '\balcool (?:cetylique|stearylique|cetostearylique|oleique|oleylique|myristylique|myristique|laurylique|behenylique|lanolique|arachidique)'
+    - '\balcool (?:cetylique|stearylique|cetostearylique|cetylstearylique|oleique|oleylique|myristylique|myristique|laurylique|behenylique|lanolique|arachidique)'
     - '\balcools? (?:gras|c\d+)\w*(?: de c\d+ a c\d+)?'
     - '\balcools? de (?:lanoline|graisse de laine)'
     - '\besters? (?:des |de l.|d.)?alcools?(?: (?:ethylique|amylique|gras)(?: et \w+)?)?'
@@ -126,7 +126,7 @@ parabenes:
   libelle: Parabènes
   note: Conservateurs ; réactions allergiques possibles.
   motifs: ['parah?ydroxybenzoate', 'parhydroxybenzoate', 'parabene', '\bhydroxybenzoate de']
-  exclusions: ['\baldehyde parahydroxybenzoique\b']
+  exclusions: ['\baldehyde parahydroxybenzoique\b', '\bacide parahydroxybenzoique\b']  # pas des esters
   numeros_e: [E214, E215, E216, E217, E218, E219]
   racines: [hydroxybenzo, paraben]
 
@@ -144,10 +144,12 @@ colorants_azoiques:
     - '\bcarmoisine\b'
     - '\bamarante\b'
     - '\bponceau\b'
+    - '\brouge coccine\b'       # nouvelle rouge coccine = ponceau 4R (E124)
+    - '\bcolorants?\W*(?:s\W*)?azoiques?'   # « colorant(s) azoïque(s) »
     - '\brouge cochenille a\b'
     - '\brouge allura\b'
     - '\ballura red\b'
-    - '\bnoir brillant bn\b'
+    - '\bnoir brillant\b'       # noir brillant BN (E151)
     - '\bbrun ht\b'
     - '\blitholrubine\b'
   numeros_e: [E102, E110, E122, E123, E124, E129, E151, E154, E155, E180]

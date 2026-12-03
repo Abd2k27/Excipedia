@@ -3,7 +3,7 @@
 Assets : sections_61 (le texte de la section 6.1 « Liste des excipients » de chaque RCP de l'ANSM),
 sections_61_ema (la même chose pour les RCP de l'EMA, en PDF), excipients_bruts (ces listes découpées :
 une ligne par excipient mentionné, avec la source), excipients_classes (les catégories suivies, par médicament).
-Prévus : medicaments, groupes_generiques.
+Les médicaments et leurs groupes sont dans medicaments.py.
 """
 from pathlib import Path
 

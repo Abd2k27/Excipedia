@@ -69,6 +69,9 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 
 ## Phase 4 : chargement et analyse (≈ 1 semaine)
 
+- [x] Asset `publication` : 7 fichiers Parquet à noms et colonnes fixes et `meta.json` dans `data/publication/`,
+      contrôle `publication_coherente` ; échantillon de 20 groupes dans `exemples/` ; contrat décrit dans
+      `docs/donnees-pour-le-site.md` ; première Release GitHub `donnees-2026-11-10`
 - [ ] Schéma DuckDB : médicaments, groupes, excipients, catégories, comparaison par groupe
 - [ ] Asset `comparaison_groupes` et export Parquet
 - [ ] Résultat clé : « dans X % des groupes, changer de générique change l'exposition à telle catégorie »
@@ -106,3 +109,4 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-12-02 | Deuxième source : RCP de l'EMA pour les AMM centralisées | L'ANSM n'en publie aucun ; l'index JSON de l'EMA donne la version française et la date de mise à jour ; réutilisation permise en citant l'EMA. Couverture : 89,8 % → ≈ 99,9 % |
 | 2026-12-03 | Catégories : motifs + exclusions + racines, classement par précaution sur le numéro E | Un mot seul piège (« alcool polyvinylique », « saccharine ») ; l'exclusion retire le nom entier avant de chercher ; un nom inconnu proche d'une catégorie n'est jamais classé en silence mais listé « à revoir » |
 | 2026-12-03 | Les déclarations de l'ANSM passent par le même classement que la 6.1 | Une seule source de vérité (`categories.yaml`) ; pas de table de correspondance à tenir à la main |
+| 2026-12-04 | Le site lit `data/publication/` (Release GitHub), jamais les fichiers intermédiaires | Noms et colonnes fixes, `version_format` qui monte à chaque changement : les deux pistes avancent sans se bloquer |

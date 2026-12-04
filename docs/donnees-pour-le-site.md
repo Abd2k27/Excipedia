@@ -1,0 +1,249 @@
+# Les données pour le site : ce qui est disponible, où, et comment s'en servir
+
+Cette fiche est le contrat entre le pipeline (piste A) et le site (piste B). Le pipeline produit 7 fichiers
+Parquet et un `meta.json`. Leurs noms et leurs colonnes ne changent pas sans que `version_format` monte dans
+`meta.json` et que cette fiche soit mise à jour.
+
+## 1. Où sont les fichiers
+
+| Quoi | Où | Pour quoi faire |
+|---|---|---|
+| **Toutes les données** (≈ 1,3 Mo) | Release GitHub `donnees-AAAA-MM-JJ` du dépôt, par exemple [`donnees-2026-11-10`](https://github.com/Abd2k27/Excipedia/releases/tag/donnees-2026-11-10) | Le site réel |
+| **Un échantillon** (20 groupes, 470 médicaments, 100 Ko) | Dossier [`exemples/`](../exemples) du dépôt, versionné | Développer hors ligne, tests du site |
+| Les données fraîches, chez la piste A | `data/publication/`, écrit par l'asset Dagster `publication` | Préparer la Release suivante |
+
+**Récupérer les données** sans lancer le pipeline :
+
+```bash
+gh release download donnees-2026-11-10 -R Abd2k27/Excipedia -D donnees
+```
+
+Ou sans `gh`, fichier par fichier, toujours la dernière Release :
+`https://github.com/Abd2k27/Excipedia/releases/latest/download/medicaments.parquet`.
+
+**Attention pour un site statique :** ces liens GitHub ne sont pas faits pour être lus directement par un
+navigateur (redirections, en-têtes CORS non garantis). Le site doit embarquer sa propre copie des fichiers
+(les copier dans `site/donnees/` au moment de construire le site), et non les lire chez GitHub.
+
+**L'échantillon** contient le groupe de l'oméprazole 20 mg gélule (14), un groupe avec une composition venue de
+l'EMA (701), un avec un médicament incomplet (1246), un avec un médicament sans excipient (25) et les groupes
+comparables les plus fournis. Il se refait avec `python -m excipedia.exemples` ; la liste est dans
+`exemples/meta.json`.
+
+## 2. Comment les fichiers se relient
+
+```
+                     categories (12)
+                          │ code = categorie
+                          ▼
+groupes ──code_groupe── membres ──cis── medicaments ──cis── presences      (catégories trouvées dans la 6.1)
+ (1 613)                (9 674)         (9 627)       ├─cis── excipients     (liste complète de la 6.1)
+                                                      └─cis── declarations_ansm (ce que l'ANSM déclare)
+```
+
+- On relie **toujours par `cis` ou `code_groupe`**, jamais par le nom (MOPRAL ≠ MOPRALPRO).
+- Tous les identifiants sont du **texte** (`"14"`, `"60806188"`) : ne pas les convertir en nombres. Pour trier les
+  groupes dans l'ordre, `code_groupe::INTEGER`.
+- **Un médicament peut appartenir à 2 ou 3 groupes** : `membres` n'a pas de clé unique sur `cis`.
+
+## 3. Les fichiers, colonne par colonne
+
+### `medicaments.parquet` : une ligne par médicament (9 627)
+
+Les médicaments actifs qui sont dans au moins un groupe de génériques.
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `cis` | texte | Code CIS, l'identifiant officiel du médicament. Clé unique |
+| `denomination` | texte | Nom complet : « OMEPRAZOLE ALMUS 20 mg, gélule gastro-résistante » |
+| `titulaire` | texte | Laboratoire titulaire de l'AMM |
+| `code_atc`, `libelle_atc` | texte | Classe thérapeutique : « A02BC01 », « Oméprazole ». Parfois vide |
+| `procedure` | texte | `NATIONALE`, `DECENTRALISEE`, `RECONNAISSANCE_MUTUELLE`, `CENTRALISEE` (AMM européenne) |
+| `disponibilite` | texte | `DISPONIBLE` (7 233), `PARTIELLE` (769), `INDISPONIBLE` (1 625) : à afficher, car un médicament indisponible n'est pas une alternative |
+| `source_composition` | texte | D'où vient la liste des excipients : `ansm` (8 644), `ema` (963), `incomplete` (20). Voir le piège n° 1. `incomplete_inconnue` est possible dans une version future |
+| `sans_excipient` | booléen | Le RCP dit « aucun excipient » (129 médicaments, par exemple des solutions de lactulose) |
+| `url_rcp` | texte | Lien vers le RCP officiel (page ANSM, ou PDF de l'EMA). Vide pour 13 médicaments |
+| `date_rcp` | texte | Date de mise à jour du RCP, `AAAA-MM-JJ` |
+
+### `groupes.parquet` : une ligne par groupe de génériques (1 613)
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `code_groupe` | texte | Identifiant du groupe |
+| `libelle` | texte | Libellé officiel : « OMEPRAZOLE 20 mg - MOPRAL 20 mg, gélule gastro-résistante - … » |
+| `code_atc`, `libelle_atc` | texte | Classe thérapeutique du groupe |
+| `membres_actifs` | entier | Nombre de médicaments actifs dans le groupe |
+| `references_actives` | entier | Nombre de médicaments de référence (princeps) encore actifs. 0 pour 240 groupes : le princeps a disparu, c'est normal |
+| `comparable` | booléen | Au moins 2 membres : il y a un choix à comparer (1 410 groupes) |
+
+### `membres.parquet` : une ligne par (groupe, médicament) (9 674)
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `code_groupe` | texte | → `groupes` |
+| `cis` | texte | → `medicaments` |
+| `role` | texte | `REFERENCE` (le princeps), `GENERIQUE`, `GENERIQUE_AVEC_COMPLEMENTARITE_POSOLOGIQUE`, `SUBSTITUTION` |
+
+### `categories.parquet` : les 12 catégories suivies
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `code` | texte | `lactose`, `gelatine`, `ethanol`, `aspartame`, `arachide`, `soja`, `ble`, `saccharose`, `sorbitol`, `parabenes`, `colorants_azoiques`, `dioxyde_de_titane` |
+| `libelle` | texte | Nom à afficher : « Alcool (éthanol) », « Blé (gluten) »… |
+| `note` | texte | Pourquoi elle est suivie et le piège éventuel, à afficher en info-bulle |
+| `ordre` | entier | Ordre d'affichage |
+
+Le site ne doit pas coder la liste en dur : il la lit ici. Elle vient de `excipedia/categories.yaml`.
+
+### `presences.parquet` : une ligne par (médicament, catégorie trouvée) (12 610)
+
+C'est le fichier principal des filtres « sans… ».
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `cis` | texte | → `medicaments` |
+| `categorie` | texte | → `categories.code` |
+| `presence` | texte | `directe` (cité comme excipient), `melange` (dans un mélange : encre, pelliculage Opadry…), `trace` (« peut contenir des traces de »). La plus directe l'emporte |
+| `preuve` | texte | `nom` (le nom de l'excipient le dit) ou `numero_e` (seul le numéro E le dit, le nom dit autre chose : 5 cas, à afficher avec prudence) |
+| `libelles` | texte | Les libellés du RCP qui ont déclenché la catégorie, séparés par « ; » : à montrer comme justification |
+
+### `excipients.parquet` : la liste complète de la 6.1 (90 639 lignes)
+
+Pour afficher la composition d'un médicament telle que le RCP la donne.
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `cis` | texte | → `medicaments` |
+| `ordre` | entier | Ordre dans le RCP : trier dessus |
+| `partie` | texte | « Noyau du comprimé », « Pelliculage », « Contenu de la gélule »… Vide si le RCP ne découpe pas |
+| `libelle` | texte | Le libellé tel qu'écrit dans le RCP |
+| `numero_e` | texte | « E171 » si le RCP le donne |
+| `precision` | texte | Ce qui était entre parenthèses (« huile (de soja) ») |
+| `contenu_dans` | texte | Le mélange parent : « saccharose » est dans « Sphères de sucre ». Vide sinon |
+| `trace` | booléen | Mentionné en « peut contenir des traces de » |
+
+### `declarations_ansm.parquet` : ce que l'ANSM déclare (12 846 lignes)
+
+Les « excipients à effet notoire » déclarés par l'ANSM, indépendamment de notre lecture du RCP.
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `cis` | texte | → `medicaments` |
+| `code`, `libelle` | texte | Code et nom de l'excipient selon l'ANSM (« Lactose », « Huile d'arachide ») |
+| `categorie` | texte | → `categories.code`, ou vide si l'excipient n'est pas suivi (sodium, potassium… : 6 885 lignes) |
+
+Utile surtout pour les 20 médicaments `incomplete` : c'est tout ce qu'on sait d'eux.
+
+### `meta.json`
+
+```json
+{
+  "version_format": 1,
+  "jeu_ansm": "2026-11-10_fcf9fed5",
+  "date_jeu_ansm": "2026-11-10",
+  "genere_le": "2026-12-04T11:30:20+00:00",
+  "lignes": {"medicaments": 9627, "...": "..."},
+  "sources": ["ANSM, jeu « ANSM Open Data » (data.gouv.fr), Licence Ouverte 2.0", "EMA …"],
+  "avertissement": "Excipedia informe ; il ne remplace ni le RCP officiel ni l'avis d'un pharmacien …"
+}
+```
+
+Le site affiche `date_jeu_ansm` (« données ANSM du 10 novembre 2026 »), les `sources` et l'`avertissement`. Il
+vérifie `version_format` au chargement : s'il ne vaut pas celui qu'il connaît, il s'arrête avec un message
+clair plutôt que d'afficher des données mal lues.
+
+## 4. Les pièges à connaître
+
+1. **Une absence de ligne dans `presences` ne veut dire « sans » que si la composition est connue.** Un
+   médicament est « sans lactose » si `source_composition` vaut `ansm` ou `ema` **et** qu'il n'a pas de ligne
+   `lactose` dans `presences`. Pour un médicament `incomplete`, on ne sait pas : afficher « composition
+   inconnue, voir le RCP », jamais « sans ».
+2. **« Sans » veut dire « non trouvé dans le RCP », pas « garanti sans ».** Le texte du site doit le dire.
+3. **`melange` et `trace` comptent.** Une personne allergique au soja doit voir le soja caché dans une encre.
+   Le filtre « sans soja » exclut donc aussi `melange` et `trace` ; l'affichage peut distinguer les trois.
+4. **La gélatine et la lécithine** : on ne sait pas d'où elles viennent (porc, bœuf, poisson, soja…), et on ne
+   le devine pas. Ne pas écrire « d'origine porcine ».
+5. **Un médicament peut être dans plusieurs groupes** : ne pas compter les médicaments en comptant `membres`.
+6. **Toujours mettre le lien `url_rcp`** à côté d'une composition : c'est la source officielle.
+
+## 5. Requêtes prêtes à l'emploi (DuckDB, en Python ou dans le navigateur avec DuckDB-WASM)
+
+Déclarer d'abord les fichiers comme des vues :
+
+```sql
+CREATE VIEW medicaments AS SELECT * FROM 'donnees/medicaments.parquet';
+CREATE VIEW groupes     AS SELECT * FROM 'donnees/groupes.parquet';
+CREATE VIEW membres     AS SELECT * FROM 'donnees/membres.parquet';
+CREATE VIEW categories  AS SELECT * FROM 'donnees/categories.parquet';
+CREATE VIEW presences   AS SELECT * FROM 'donnees/presences.parquet';
+CREATE VIEW excipients  AS SELECT * FROM 'donnees/excipients.parquet';
+```
+
+**Chercher un médicament ou un groupe par son nom**
+
+```sql
+SELECT code_groupe, libelle, membres_actifs
+FROM groupes
+WHERE libelle ILIKE '%omeprazole 20 mg%'
+ORDER BY membres_actifs DESC;
+```
+
+(Les libellés sont en majuscules sans accents pour les molécules, avec accents ailleurs : pour une recherche
+tolérante, comparer avec `strip_accents(lower(...))` des deux côtés.)
+
+**Le tableau d'un groupe : chaque boîte et ses catégories**
+
+```sql
+SELECT m.cis, m.denomination, m.titulaire, m.disponibilite, m.source_composition, m.url_rcp,
+       list(p.categorie || ':' || p.presence ORDER BY p.categorie) FILTER (WHERE p.categorie IS NOT NULL) AS categories
+FROM membres mb
+JOIN medicaments m USING (cis)
+LEFT JOIN presences p USING (cis)
+WHERE mb.code_groupe = '14'
+GROUP BY ALL
+ORDER BY m.denomination;
+```
+
+**Les boîtes d'un groupe sans lactose** (en respectant le piège n° 1)
+
+```sql
+SELECT m.cis, m.denomination, m.titulaire
+FROM membres mb
+JOIN medicaments m USING (cis)
+WHERE mb.code_groupe = '14'
+  AND m.source_composition IN ('ansm', 'ema')
+  AND m.cis NOT IN (SELECT cis FROM presences WHERE categorie = 'lactose')
+ORDER BY m.denomination;
+```
+
+Pour l'oméprazole 20 mg gélule (27 boîtes), 4 contiennent du lactose : il en reste 23.
+
+**La composition complète d'un médicament**
+
+```sql
+SELECT partie, libelle, numero_e, contenu_dans, trace
+FROM excipients
+WHERE cis = '60806188'
+ORDER BY ordre;
+```
+
+## 6. Ce qui peut encore bouger, et comment on se prévient
+
+- Les **valeurs** changent à chaque nouvelle Release (nouveau jeu ANSM, `categories.yaml` amélioré) : c'est
+  normal, le site ne suppose aucun chiffre.
+- Les **colonnes** ne changent pas sans que `version_format` monte, que cette fiche soit mise à jour dans le
+  même commit, et que l'autre soit prévenu.
+- Une nouvelle Release porte le nom `donnees-<date du jeu ANSM>`. Plus tard (phase 5), GitHub Actions la
+  publiera tout seul chaque mois.
+
+## 7. Comment la piste A publie une nouvelle Release
+
+1. Dans Dagster, matérialiser `publication` (et ses parents si le jeu ANSM a changé) ; le contrôle
+   `publication_coherente` doit passer.
+2. Refaire l'échantillon si le format a changé : `python -m excipedia.exemples`, puis commit.
+3. Publier :
+
+```bash
+gh release create donnees-2026-11-10 data/publication/* -R Abd2k27/Excipedia \
+  --title "Données du 10 novembre 2026" --notes-file docs/notes-release.md
+```

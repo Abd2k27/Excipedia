@@ -1,0 +1,43 @@
+{
+  "version_format": 1,
+  "jeu_ansm": "2026-11-10_fcf9fed5",
+  "date_jeu_ansm": "2026-11-10",
+  "genere_le": "2026-12-04T11:30:20+00:00",
+  "lignes": {
+    "medicaments": 470,
+    "groupes": 20,
+    "membres": 470,
+    "categories": 12,
+    "presences": 947,
+    "excipients": 5590,
+    "declarations_ansm": 779
+  },
+  "sources": [
+    "ANSM, jeu « ANSM Open Data » (data.gouv.fr), Licence Ouverte 2.0",
+    "EMA (Agence européenne des médicaments), résumés des caractéristiques du produit en français"
+  ],
+  "avertissement": "Excipedia informe ; il ne remplace ni le RCP officiel ni l'avis d'un pharmacien ou d'un médecin. Données extraites automatiquement, sans caution de l'ANSM ni de l'EMA.",
+  "echantillon": true,
+  "groupes_echantillon": [
+    "14",
+    "701",
+    "1246",
+    "25",
+    "1498",
+    "1499",
+    "968",
+    "1497",
+    "1712",
+    "1713",
+    "711",
+    "969",
+    "148",
+    "150",
+    "309",
+    "891",
+    "893",
+    "1733",
+    "29",
+    "310"
+  ]
+}

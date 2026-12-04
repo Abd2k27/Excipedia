@@ -1,4 +1,158 @@
-"""L : chargement des résultats dans DuckDB.
+"""L : la publication, des fichiers à noms et colonnes fixes pour l'outil de recherche et les données ouvertes.
+
+Les fichiers de data/intermediaire/ sont des fichiers de travail : leur nom porte la version du jeu ANSM et leurs
+colonnes peuvent changer. data/publication/ est le contrat avec l'outil : mêmes noms à chaque version, colonnes
+décrites dans docs/donnees-pour-le-site.md. Toute modification des colonnes fait monter VERSION_FORMAT.
 
 Asset prévu : comparaison_groupes.
 """
+import json
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+import dagster as dg
+import duckdb
+
+from excipedia.assets.extraction import dossier_donnees
+from excipedia.assets.medicaments import chemin_membres
+from excipedia.classement import charger_categories
+
+VERSION_FORMAT = 1
+
+# Pour chaque fichier publié : la requête qui le produit, à partir des vues intermédiaires.
+# L'ordre des colonnes et le tri sont ceux de la fiche.
+REQUETES = {
+    "medicaments": """
+        SELECT m.cis, m.denomination, m.titulaire, m.code_atc, m.libelle_atc, m.procedure, m.disponibilite,
+               m.source_composition, coalesce(s.sans_excipient, false) AS sans_excipient, m.url_rcp, m.date_rcp
+        FROM medicaments m
+        LEFT JOIN (SELECT cis, bool_or(aucun_excipient) AS sans_excipient FROM excipients_bruts GROUP BY cis) s
+          USING (cis)
+        ORDER BY cis""",
+    "groupes": """
+        SELECT code_groupe, libelle, code_atc, libelle_atc, membres_actifs, references_actives, comparable
+        FROM groupes ORDER BY code_groupe::INTEGER""",
+    "membres": "SELECT code_groupe, cis, role FROM membres ORDER BY code_groupe::INTEGER, cis",
+    "categories": "SELECT code, libelle, note, ordre FROM categories ORDER BY ordre",
+    "presences": "SELECT cis, categorie, presence, preuve, libelles FROM excipients_classes ORDER BY cis, categorie",
+    "excipients": """
+        SELECT cis, ordre, partie, libelle, numero_e, precision, contenu_dans, trace
+        FROM excipients_bruts WHERE NOT aucun_excipient ORDER BY cis, ordre""",
+    "declarations_ansm": """
+        SELECT cis, code, libelle, categorie FROM excipients_effet_notoire ORDER BY cis, code::INTEGER, categorie""",
+}
+
+SOURCES = [
+    "ANSM, jeu « ANSM Open Data » (data.gouv.fr), Licence Ouverte 2.0",
+    "EMA (Agence européenne des médicaments), résumés des caractéristiques du produit en français",
+]
+AVERTISSEMENT = (
+    "Excipedia informe ; il ne remplace ni le RCP officiel ni l'avis d'un pharmacien ou d'un médecin. "
+    "Données extraites automatiquement, sans caution de l'ANSM ni de l'EMA."
+)
+
+
+def dossier_publication() -> Path:
+    return dossier_donnees() / "publication"
+
+
+def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, int]:
+    """Écrit les fichiers publiés et meta.json dans un dossier temporaire, puis remplace le dossier d'un coup.
+
+    entrees : {vue intermédiaire : chemin Parquet}. Renvoie le nombre de lignes de chaque fichier.
+    """
+    temporaire = dossier.with_name(dossier.name + ".tmp")
+    shutil.rmtree(temporaire, ignore_errors=True)
+    temporaire.mkdir(parents=True)
+    lignes = {}
+    with duckdb.connect() as base:
+        for vue, chemin in entrees.items():
+            base.execute(f"CREATE VIEW {vue} AS SELECT * FROM read_parquet('{chemin}')")
+        base.execute("CREATE TABLE categories (code VARCHAR, libelle VARCHAR, note VARCHAR, ordre INTEGER)")
+        base.executemany("INSERT INTO categories VALUES (?, ?, ?, ?)",
+                         [[c.code, c.libelle, " ".join(c.note.split()), i + 1]
+                          for i, c in enumerate(charger_categories())])
+        for nom, requete in REQUETES.items():
+            base.execute(f"COPY ({requete}) TO '{temporaire / nom}.parquet' (FORMAT parquet)")
+            lignes[nom] = base.execute(f"SELECT count(*) FROM '{temporaire / nom}.parquet'").fetchall()[0][0]
+
+    version = Path(jeu_ansm).name  # « 2026-11-10_fcf9fed5 » : date de publication et début du sha1 du zip
+    meta = {
+        "version_format": VERSION_FORMAT,
+        "jeu_ansm": version,
+        "date_jeu_ansm": version.split("_")[0],
+        "genere_le": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "lignes": lignes,
+        "sources": SOURCES,
+        "avertissement": AVERTISSEMENT,
+    }
+    (temporaire / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    shutil.rmtree(dossier, ignore_errors=True)
+    temporaire.rename(dossier)
+    return lignes
+
+
+@dg.asset(
+    group_name="chargement",
+    description="Les fichiers publiés pour l'outil de recherche (data/publication/) : medicaments, groupes, membres, "
+    "categories, presences, excipients, declarations_ansm (Parquet, noms et colonnes fixes) et meta.json "
+    "(version du jeu ANSM, version du format). Décrits dans docs/donnees-pour-le-site.md. Renvoie le dossier.",
+)
+def publication(
+    context: dg.AssetExecutionContext, jeu_ansm: str, medicaments: str, groupes_generiques: str,
+    excipients_bruts: str, excipients_classes: str, excipients_effet_notoire: str,
+) -> dg.MaterializeResult:
+    dossier = dossier_publication()
+    lignes = publier({
+        "medicaments": medicaments, "groupes": groupes_generiques,
+        "membres": str(chemin_membres(groupes_generiques)), "excipients_bruts": excipients_bruts,
+        "excipients_classes": excipients_classes, "excipients_effet_notoire": excipients_effet_notoire,
+    }, dossier, jeu_ansm)
+    context.log.info(f"Publié dans {dossier} : {lignes}")
+    return dg.MaterializeResult(
+        value=str(dossier),
+        metadata={
+            **{f"lignes_{nom}": n for nom, n in lignes.items()},
+            "version_format": VERSION_FORMAT,
+            "dossier": dg.MetadataValue.path(str(dossier)),
+        },
+    )
+
+
+# Ce que l'outil suppose sans le vérifier : chaque requête renvoie les lignes en faute.
+COHERENCE = {
+    "cis_en_double": "SELECT cis FROM medicaments GROUP BY cis HAVING count(*) > 1",
+    "membre_inconnu": "SELECT cis FROM membres WHERE cis NOT IN (SELECT cis FROM medicaments)",
+    "groupe_inconnu": "SELECT code_groupe FROM membres WHERE code_groupe NOT IN (SELECT code_groupe FROM groupes)",
+    "medicament_sans_groupe": "SELECT cis FROM medicaments WHERE cis NOT IN (SELECT cis FROM membres)",
+    "presence_medicament_inconnu": "SELECT cis FROM presences WHERE cis NOT IN (SELECT cis FROM medicaments)",
+    "presence_categorie_inconnue": "SELECT categorie FROM presences WHERE categorie NOT IN (SELECT code FROM categories)",
+    "presence_sans_composition": """SELECT cis FROM presences JOIN medicaments USING (cis)
+                                    WHERE source_composition NOT IN ('ansm', 'ema')""",
+    "excipient_medicament_inconnu": "SELECT cis FROM excipients WHERE cis NOT IN (SELECT cis FROM medicaments)",
+    "declaration_categorie_inconnue": """SELECT categorie FROM declarations_ansm
+                                         WHERE categorie NOT IN (SELECT code FROM categories)""",
+}
+
+
+def problemes_de_coherence(dossier: Path) -> dict[str, list]:
+    with duckdb.connect() as base:
+        for nom in REQUETES:
+            base.execute(f"CREATE VIEW {nom} AS SELECT * FROM read_parquet('{dossier / nom}.parquet')")
+        return {nom: [r[0] for r in base.execute(requete).fetchall()] for nom, requete in COHERENCE.items()}
+
+
+@dg.asset_check(
+    asset=publication,
+    description="Les fichiers publiés se tiennent : chaque cis, groupe et catégorie cité existe, chaque médicament "
+    "est dans un groupe, aucune catégorie n'est donnée pour un médicament sans composition complète.",
+)
+def publication_coherente(publication: str) -> dg.AssetCheckResult:
+    problemes = problemes_de_coherence(Path(publication))
+    return dg.AssetCheckResult(
+        passed=not any(problemes.values()),
+        metadata={nom: dg.MetadataValue.md(", ".join(map(str, fautes[:20])) or "aucun")
+                  for nom, fautes in problemes.items()},
+    )

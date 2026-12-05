@@ -6,11 +6,12 @@ import dagster as dg
 import duckdb
 import pytest
 
-from excipedia.assets.chargement import REQUETES, publication, publication_coherente
+from excipedia.assets.chargement import REQUETES, publication, publication_coherente, publication_stable
 from excipedia.assets.medicaments import (
     COLONNES_EEN, COLONNES_GROUPES, COLONNES_MEDICAMENTS, COLONNES_MEMBRES, chemin_membres,
 )
 from excipedia.assets.transformation import COLONNES_CLASSES, COLONNES_EXCIPIENTS, ecrire_parquet, lire_parquet
+from excipedia.assets.qualite import concordance_ansm
 from excipedia.exemples import extraire
 
 
@@ -61,9 +62,15 @@ def intermediaires(tmp_path) -> dict[str, str]:
          "libelles": "Lécithine de soja"},
     ], f["excipients_classes"], COLONNES_CLASSES, tri="cis")
     ecrire_parquet([{"cis": "1", "code": "26", "libelle": "Lactose", "categorie": "lactose"},
+                    {"cis": "1", "code": "30", "libelle": "Sorbitol", "categorie": "sorbitol"},
                     {"cis": "4", "code": "26", "libelle": "Lactose", "categorie": "lactose"}],
                    f["excipients_effet_notoire"], COLONNES_EEN, tri="cis")
-    return {k: str(v) for k, v in f.items()}
+    entrees = {k: str(v) for k, v in f.items()}
+    entrees["concordance_ansm"] = concordance_ansm(
+        context=dg.build_asset_context(), medicaments=entrees["medicaments"],
+        excipients_classes=entrees["excipients_classes"],
+        excipients_effet_notoire=entrees["excipients_effet_notoire"]).value
+    return entrees
 
 
 def publier(tmp_path, intermediaires) -> Path:
@@ -84,7 +91,8 @@ def test_fichiers_et_colonnes(tmp_path, intermediaires):
     assert colonnes(dossier / "medicaments.parquet") == [
         "cis", "denomination", "titulaire", "code_atc", "libelle_atc", "procedure", "disponibilite",
         "source_composition", "sans_excipient", "url_rcp", "date_rcp"]
-    assert colonnes(dossier / "presences.parquet") == ["cis", "categorie", "presence", "preuve", "libelles"]
+    assert colonnes(dossier / "presences.parquet") == [
+        "cis", "categorie", "presence", "preuve", "libelles", "declare_ansm"]
     assert colonnes(dossier / "excipients.parquet") == [
         "cis", "ordre", "partie", "libelle", "numero_e", "precision", "contenu_dans", "trace"]
     assert colonnes(dossier / "categories.parquet") == ["code", "libelle", "note", "ordre"]
@@ -97,9 +105,16 @@ def test_contenu(tmp_path, intermediaires):
     assert {e["cis"] for e in lire_parquet(dossier / "excipients.parquet")} == {"1", "2"}  # pas la ligne « Aucun »
     categories = lire_parquet(dossier / "categories.parquet")
     assert categories[0]["code"] == "lactose" and len(categories) == 12
+    presences = {(p["cis"], p["categorie"]): p for p in lire_parquet(dossier / "presences.parquet")}
+    assert presences["1", "lactose"]["declare_ansm"] and presences["1", "lactose"]["presence"] == "directe"
+    assert not presences["2", "soja"]["declare_ansm"]
+    # L'ANSM déclare du sorbitol que la 6.1 ne montre pas : signalé, par prudence
+    assert (presences["1", "sorbitol"]["presence"], presences["1", "sorbitol"]["preuve"]) == ("ansm_seulement", "ansm")
+    assert ("4", "lactose") not in presences  # médicament incomplet : la déclaration reste dans declarations_ansm
     meta = json.loads((dossier / "meta.json").read_text(encoding="utf-8"))
-    assert meta["version_format"] == 1 and meta["date_jeu_ansm"] == "2026-11-10"
-    assert meta["lignes"]["medicaments"] == 4
+    assert meta["version_format"] == 2 and meta["date_jeu_ansm"] == "2026-11-10"
+    assert meta["lignes"]["medicaments"] == 4 and meta["precedent"] is None
+    assert meta["medicaments_par_categorie"] == {"lactose": 1, "soja": 1}
 
 
 def test_republier_remplace(tmp_path, intermediaires):
@@ -114,7 +129,7 @@ def test_coherence(tmp_path, intermediaires):
     # Une catégorie pour un médicament incomplet : l'outil afficherait « contient » sans connaître la 6.1.
     with duckdb.connect() as base:
         base.execute(f"""COPY (SELECT * FROM '{dossier}/presences.parquet' UNION ALL
-                              SELECT '4', 'lactose', 'directe', 'nom', 'Lactose')
+                              SELECT '4', 'lactose', 'directe', 'nom', 'Lactose', false)
                          TO '{dossier}/presences2.parquet' (FORMAT parquet)""")
     (dossier / "presences2.parquet").rename(dossier / "presences.parquet")
     controle = publication_coherente(str(dossier))
@@ -131,3 +146,24 @@ def test_echantillon(tmp_path, intermediaires, monkeypatch):
     assert {d["cis"] for d in lire_parquet(cible / "declarations_ansm.parquet")} == {"1"}
     assert publication_coherente(str(cible)).passed
     assert json.loads((cible / "meta.json").read_text(encoding="utf-8"))["groupes_echantillon"] == ["10"]
+
+
+def test_composition_vide(tmp_path, intermediaires):
+    dossier = publier(tmp_path, intermediaires)
+    with duckdb.connect() as base:
+        base.execute(f"""COPY (SELECT * FROM '{dossier}/excipients.parquet' WHERE cis <> '1')
+                         TO '{dossier}/e2.parquet' (FORMAT parquet)""")
+    (dossier / "e2.parquet").rename(dossier / "excipients.parquet")
+    controle = publication_coherente(str(dossier))
+    assert not controle.passed and controle.metadata["composition_vide"].value == "1"
+
+
+def test_stabilite(tmp_path, intermediaires):
+    dossier = publier(tmp_path, intermediaires)
+    assert publication_stable(str(dossier)).passed  # rien à comparer
+    meta = json.loads((dossier / "meta.json").read_text(encoding="utf-8"))
+    meta["medicaments_par_categorie"]["lactose"] = 40  # la publication « précédente » en avait 40
+    (dossier / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    dossier = publier(tmp_path, intermediaires)
+    controle = publication_stable(str(dossier))
+    assert not controle.passed and "lactose : 40 → 1" in controle.metadata["baisses"].value

@@ -21,6 +21,7 @@ CORRECTIONS = [
     (re.compile(r"\bdioxide\b"), "dioxyde"),
     (re.compile(r"\boxide\b"), "oxyde"),
     (re.compile(r"\bmonohydrate\b"), "monohydraté"),
+    (re.compile(r"\blacotse\b"), "lactose"),
     (re.compile(r"\s*pour\s*cent\b"), " %"),
     (re.compile(r"(\d)\s*%"), r"\1 %"),
 ]

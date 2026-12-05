@@ -95,17 +95,24 @@ Les médicaments actifs qui sont dans au moins un groupe de génériques.
 
 Le site ne doit pas coder la liste en dur : il la lit ici. Elle vient de `excipedia/categories.yaml`.
 
-### `presences.parquet` : une ligne par (médicament, catégorie trouvée) (12 610)
+### `presences.parquet` : une ligne par (médicament, catégorie) (12 666)
 
-C'est le fichier principal des filtres « sans… ».
+C'est le fichier principal des filtres « sans… ». Une ligne veut dire : la catégorie est dans le médicament, ou
+l'ANSM dit qu'elle y est.
 
 | Colonne | Type | Sens |
 |---|---|---|
 | `cis` | texte | → `medicaments` |
 | `categorie` | texte | → `categories.code` |
-| `presence` | texte | `directe` (cité comme excipient), `melange` (dans un mélange : encre, pelliculage Opadry…), `trace` (« peut contenir des traces de »). La plus directe l'emporte |
-| `preuve` | texte | `nom` (le nom de l'excipient le dit) ou `numero_e` (seul le numéro E le dit, le nom dit autre chose : 5 cas, à afficher avec prudence) |
-| `libelles` | texte | Les libellés du RCP qui ont déclenché la catégorie, séparés par « ; » : à montrer comme justification |
+| `presence` | texte | `directe` (cité comme excipient), `melange` (dans un mélange : encre, pelliculage Opadry, arôme…), `trace` (« peut contenir des traces de »), `ansm_seulement` (l'ANSM la déclare, mais la 6.1 du RCP ne la montre pas : 48 cas). Pour les trois premières, la plus directe l'emporte |
+| `preuve` | texte | `nom` (le nom de l'excipient le dit), `numero_e` (seul le numéro E le dit, le nom dit autre chose : 5 cas, à afficher avec prudence) ou `ansm` (pour `ansm_seulement`) |
+| `libelles` | texte | Les libellés qui justifient la ligne, séparés par « ; » : ceux du RCP, ou celui de l'ANSM pour `ansm_seulement` |
+| `declare_ansm` | booléen | L'ANSM déclare aussi cette catégorie comme excipient à effet notoire. Faux pour la gélatine et le dioxyde de titane, que l'ANSM ne déclare jamais, et quand notre lecture trouve plus que l'ANSM (soja caché dans une encre, éthanol sous le seuil de déclaration…) |
+
+**Pourquoi `ansm_seulement` ?** Quand l'ANSM déclare un excipient que la 6.1 ne montre pas (caché dans un
+« arôme fraise », « lécithine » sans origine que l'ANSM dit de soja, déclaration plus ancienne que le RCP…), on
+ne peut pas dire « sans ». Le site affiche par exemple : « L'ANSM signale du sorbitol, absent de la liste des
+excipients du RCP : vérifier avec le pharmacien. »
 
 ### `excipients.parquet` : la liste complète de la 6.1 (90 639 lignes)
 
@@ -138,11 +145,13 @@ Utile surtout pour les 20 médicaments `incomplete` : c'est tout ce qu'on sait d
 
 ```json
 {
-  "version_format": 1,
+  "version_format": 2,
   "jeu_ansm": "2026-11-10_fcf9fed5",
   "date_jeu_ansm": "2026-11-10",
   "genere_le": "2026-12-04T11:30:20+00:00",
   "lignes": {"medicaments": 9627, "...": "..."},
+  "medicaments_par_categorie": {"lactose": 3921, "...": "..."},
+  "precedent": {"jeu_ansm": "…", "genere_le": "…", "lignes": {}, "medicaments_par_categorie": {}},
   "sources": ["ANSM, jeu « ANSM Open Data » (data.gouv.fr), Licence Ouverte 2.0", "EMA …"],
   "avertissement": "Excipedia informe ; il ne remplace ni le RCP officiel ni l'avis d'un pharmacien …"
 }
@@ -159,8 +168,9 @@ clair plutôt que d'afficher des données mal lues.
    `lactose` dans `presences`. Pour un médicament `incomplete`, on ne sait pas : afficher « composition
    inconnue, voir le RCP », jamais « sans ».
 2. **« Sans » veut dire « non trouvé dans le RCP », pas « garanti sans ».** Le texte du site doit le dire.
-3. **`melange` et `trace` comptent.** Une personne allergique au soja doit voir le soja caché dans une encre.
-   Le filtre « sans soja » exclut donc aussi `melange` et `trace` ; l'affichage peut distinguer les trois.
+3. **`melange`, `trace` et `ansm_seulement` comptent.** Une personne allergique au soja doit voir le soja caché dans une encre.
+   Le filtre « sans soja » exclut donc toute ligne de `presences`, quelle que soit la présence ; l'affichage
+   peut les distinguer.
 4. **La gélatine et la lécithine** : on ne sait pas d'où elles viennent (porc, bœuf, poisson, soja…), et on ne
    le devine pas. Ne pas écrire « d'origine porcine ».
 5. **Un médicament peut être dans plusieurs groupes** : ne pas compter les médicaments en comptant `membres`.
@@ -231,6 +241,8 @@ ORDER BY ordre;
 
 - Les **valeurs** changent à chaque nouvelle Release (nouveau jeu ANSM, `categories.yaml` amélioré) : c'est
   normal, le site ne suppose aucun chiffre.
+- Historique du format : **1** (4 déc. 2026), **2** (5 déc. 2026 : `presences` gagne `declare_ansm` et la
+  présence `ansm_seulement`).
 - Les **colonnes** ne changent pas sans que `version_format` monte, que cette fiche soit mise à jour dans le
   même commit, et que l'autre soit prévenu.
 - Une nouvelle Release porte le nom `donnees-<date du jeu ANSM>`. Plus tard (phase 5), GitHub Actions la
@@ -239,7 +251,8 @@ ORDER BY ordre;
 ## 7. Comment la piste A publie une nouvelle Release
 
 1. Dans Dagster, matérialiser `publication` (et ses parents si le jeu ANSM a changé) ; le contrôle
-   `publication_coherente` doit passer.
+   `publication_coherente` doit passer, et `publication_stable` signale toute baisse de plus de 5 % depuis la
+   publication précédente.
 2. Refaire l'échantillon si le format a changé : `python -m excipedia.exemples`, puis commit.
 3. Publier :
 

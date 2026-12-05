@@ -79,6 +79,9 @@ def test_preuve_par_numero_e_seul():
 @pytest.mark.parametrize("libelle, attendu", [
     ("Colorant(s) azoïque(s)", "colorants_azoiques"),
     ("Laque nouvelle rouge coccine", "colorants_azoiques"),
+    ("laque rouge nouvelle coccine", "colorants_azoiques"),
+    ("Lacotse monohydraté", "lactose"),
+    ("distillat de rhum", "ethanol"),
     ("Noir brillant (E151)", "colorants_azoiques"),
     ("Huile d'arachide raffinée", "arachide"),
     ("Polydextrose (glucose + sorbitol)", "sorbitol"),

@@ -18,7 +18,8 @@ from excipedia.assets.extraction import dossier_donnees
 from excipedia.assets.medicaments import chemin_membres
 from excipedia.classement import charger_categories
 
-VERSION_FORMAT = 1
+VERSION_FORMAT = 2  # 2 : presences gagne declare_ansm et la présence « ansm_seulement »
+BAISSE_MAX = 0.05  # baisse maximale, d'une publication à la suivante, du nombre de médicaments par catégorie
 
 # Pour chaque fichier publié : la requête qui le produit, à partir des vues intermédiaires.
 # L'ordre des colonnes et le tri sont ceux de la fiche.
@@ -35,7 +36,16 @@ REQUETES = {
         FROM groupes ORDER BY code_groupe::INTEGER""",
     "membres": "SELECT code_groupe, cis, role FROM membres ORDER BY code_groupe::INTEGER, cis",
     "categories": "SELECT code, libelle, note, ordre FROM categories ORDER BY ordre",
-    "presences": "SELECT cis, categorie, presence, preuve, libelles FROM excipients_classes ORDER BY cis, categorie",
+    # Les catégories trouvées dans la 6.1, plus celles que l'ANSM déclare et que la 6.1 ne montre pas (par prudence).
+    "presences": """
+        SELECT cis, categorie, presence, preuve, libelles, declare_ansm FROM (
+            SELECT e.cis, e.categorie, e.presence, e.preuve, e.libelles, c.statut IS NOT NULL AS declare_ansm
+            FROM excipients_classes e
+            LEFT JOIN concordance c ON c.cis = e.cis AND c.categorie = e.categorie AND c.statut = 'accord'
+            UNION ALL
+            SELECT cis, categorie, 'ansm_seulement', 'ansm', libelles_ansm, true
+            FROM concordance WHERE statut = 'declare_non_trouve')
+        ORDER BY cis, categorie""",
     "excipients": """
         SELECT cis, ordre, partie, libelle, numero_e, precision, contenu_dans, trace
         FROM excipients_bruts WHERE NOT aucun_excipient ORDER BY cis, ordre""",
@@ -66,6 +76,8 @@ def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, 
     shutil.rmtree(temporaire, ignore_errors=True)
     temporaire.mkdir(parents=True)
     lignes = {}
+    ancien = dossier / "meta.json"
+    precedent = json.loads(ancien.read_text(encoding="utf-8")) if ancien.exists() else None
     with duckdb.connect() as base:
         for vue, chemin in entrees.items():
             base.execute(f"CREATE VIEW {vue} AS SELECT * FROM read_parquet('{chemin}')")
@@ -76,6 +88,9 @@ def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, 
         for nom, requete in REQUETES.items():
             base.execute(f"COPY ({requete}) TO '{temporaire / nom}.parquet' (FORMAT parquet)")
             lignes[nom] = base.execute(f"SELECT count(*) FROM '{temporaire / nom}.parquet'").fetchall()[0][0]
+        par_categorie = dict(base.execute(
+            f"SELECT categorie, count(DISTINCT cis) FROM '{temporaire}/presences.parquet' "
+            "WHERE presence <> 'ansm_seulement' GROUP BY categorie ORDER BY categorie").fetchall())
 
     version = Path(jeu_ansm).name  # « 2026-11-10_fcf9fed5 » : date de publication et début du sha1 du zip
     meta = {
@@ -84,6 +99,9 @@ def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, 
         "date_jeu_ansm": version.split("_")[0],
         "genere_le": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "lignes": lignes,
+        "medicaments_par_categorie": par_categorie,
+        "precedent": {k: precedent.get(k) for k in ("jeu_ansm", "genere_le", "lignes", "medicaments_par_categorie")}
+        if precedent else None,
         "sources": SOURCES,
         "avertissement": AVERTISSEMENT,
     }
@@ -102,13 +120,14 @@ def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, 
 )
 def publication(
     context: dg.AssetExecutionContext, jeu_ansm: str, medicaments: str, groupes_generiques: str,
-    excipients_bruts: str, excipients_classes: str, excipients_effet_notoire: str,
+    excipients_bruts: str, excipients_classes: str, excipients_effet_notoire: str, concordance_ansm: str,
 ) -> dg.MaterializeResult:
     dossier = dossier_publication()
     lignes = publier({
         "medicaments": medicaments, "groupes": groupes_generiques,
         "membres": str(chemin_membres(groupes_generiques)), "excipients_bruts": excipients_bruts,
         "excipients_classes": excipients_classes, "excipients_effet_notoire": excipients_effet_notoire,
+        "concordance": concordance_ansm,
     }, dossier, jeu_ansm)
     context.log.info(f"Publié dans {dossier} : {lignes}")
     return dg.MaterializeResult(
@@ -131,6 +150,9 @@ COHERENCE = {
     "presence_categorie_inconnue": "SELECT categorie FROM presences WHERE categorie NOT IN (SELECT code FROM categories)",
     "presence_sans_composition": """SELECT cis FROM presences JOIN medicaments USING (cis)
                                     WHERE source_composition NOT IN ('ansm', 'ema')""",
+    "presence_en_double": "SELECT cis FROM presences GROUP BY cis, categorie HAVING count(*) > 1",
+    "composition_vide": """SELECT cis FROM medicaments WHERE source_composition IN ('ansm', 'ema')
+                           AND NOT sans_excipient AND cis NOT IN (SELECT cis FROM excipients)""",
     "excipient_medicament_inconnu": "SELECT cis FROM excipients WHERE cis NOT IN (SELECT cis FROM medicaments)",
     "declaration_categorie_inconnue": """SELECT categorie FROM declarations_ansm
                                          WHERE categorie NOT IN (SELECT code FROM categories)""",
@@ -147,7 +169,8 @@ def problemes_de_coherence(dossier: Path) -> dict[str, list]:
 @dg.asset_check(
     asset=publication,
     description="Les fichiers publiés se tiennent : chaque cis, groupe et catégorie cité existe, chaque médicament "
-    "est dans un groupe, aucune catégorie n'est donnée pour un médicament sans composition complète.",
+    "est dans un groupe, aucune catégorie n'est donnée pour un médicament sans composition complète, chaque "
+    "médicament à composition connue a au moins un excipient (ou « aucun excipient »).",
 )
 def publication_coherente(publication: str) -> dg.AssetCheckResult:
     problemes = problemes_de_coherence(Path(publication))
@@ -155,4 +178,33 @@ def publication_coherente(publication: str) -> dg.AssetCheckResult:
         passed=not any(problemes.values()),
         metadata={nom: dg.MetadataValue.md(", ".join(map(str, fautes[:20])) or "aucun")
                   for nom, fautes in problemes.items()},
+    )
+
+
+def baisses(meta: dict) -> list[str]:
+    """Ce qui a baissé de plus de BAISSE_MAX depuis la publication précédente : médicaments, ou médicaments d'une
+    catégorie. Une baisse brutale trahit souvent une régression (motif cassé, format de l'ANSM changé)."""
+    precedent = meta.get("precedent") or {}
+    avant = {"medicaments": (precedent.get("lignes") or {}).get("medicaments"),
+             **(precedent.get("medicaments_par_categorie") or {})}
+    apres = {"medicaments": meta["lignes"]["medicaments"], **meta["medicaments_par_categorie"]}
+    return [f"{nom} : {avant[nom]} → {apres.get(nom, 0)}" for nom in sorted(avant)
+            if avant[nom] and apres.get(nom, 0) < avant[nom] * (1 - BAISSE_MAX)]
+
+
+@dg.asset_check(
+    asset=publication,
+    description=f"Rien ne baisse de plus de {BAISSE_MAX:.0%} depuis la publication précédente (nombre de "
+    "médicaments, et de médicaments par catégorie). Avertissement : une baisse peut être réelle (retraits).",
+)
+def publication_stable(publication: str) -> dg.AssetCheckResult:
+    meta = json.loads((Path(publication) / "meta.json").read_text(encoding="utf-8"))
+    trouvees = baisses(meta)
+    return dg.AssetCheckResult(
+        passed=not trouvees,
+        severity=dg.AssetCheckSeverity.WARN,
+        metadata={
+            "comparee_a": (meta.get("precedent") or {}).get("genere_le") or "aucune publication précédente",
+            "baisses": dg.MetadataValue.md("\n".join(f"- {b}" for b in trouvees) or "aucune"),
+        },
     )

@@ -49,6 +49,7 @@ ethanol:
     - '\bsolution alcoolique\b'
     - '\balcool sda\b'
     - '\balcool methylique industriel\b'
+    - '\brhum\b'                # « extrait de rhum », « distillat de rhum » dans un arôme : de l'éthanol
   exclusions:
     # alcool polyvinylique, sous toutes ses orthographes (polyvinilique, polyvynilique, poly-alcool vinylque…)
     - '\bpoly\W*alcool\w*\W*(?:de\W*)?\w*v[iy]n[iy]l\w*'
@@ -144,7 +145,7 @@ colorants_azoiques:
     - '\bcarmoisine\b'
     - '\bamarante\b'
     - '\bponceau\b'
-    - '\brouge coccine\b'       # nouvelle rouge coccine = ponceau 4R (E124)
+    - '\brouge (?:nouvelle )?coccine\b'   # (nouvelle) rouge coccine, rouge nouvelle coccine = ponceau 4R (E124)
     - '\bcolorants?\W*(?:s\W*)?azoiques?'   # « colorant(s) azoïque(s) »
     - '\brouge cochenille a\b'
     - '\brouge allura\b'

@@ -2,14 +2,14 @@
   "version_format": 2,
   "jeu_ansm": "2026-11-10_fcf9fed5",
   "date_jeu_ansm": "2026-11-10",
-  "genere_le": "2026-12-05T10:20:01+00:00",
+  "genere_le": "2026-12-06T13:44:26+00:00",
   "lignes": {
     "medicaments": 470,
     "groupes": 20,
     "membres": 470,
     "categories": 12,
     "presences": 953,
-    "excipients": 5590,
+    "excipients": 5642,
     "declarations_ansm": 779
   },
   "medicaments_par_categorie": {
@@ -28,17 +28,30 @@
   },
   "precedent": {
     "jeu_ansm": "2026-11-10_fcf9fed5",
-    "genere_le": "2026-12-04T11:30:20+00:00",
+    "genere_le": "2026-12-06T13:42:37+00:00",
     "lignes": {
       "medicaments": 9627,
       "groupes": 1613,
       "membres": 9674,
       "categories": 12,
-      "presences": 12610,
-      "excipients": 90639,
+      "presences": 12666,
+      "excipients": 91144,
       "declarations_ansm": 12846
     },
-    "medicaments_par_categorie": null
+    "medicaments_par_categorie": {
+      "arachide": 5,
+      "aspartame": 311,
+      "ble": 45,
+      "colorants_azoiques": 327,
+      "dioxyde_de_titane": 5190,
+      "ethanol": 277,
+      "gelatine": 1389,
+      "lactose": 3921,
+      "parabenes": 126,
+      "saccharose": 544,
+      "soja": 269,
+      "sorbitol": 214
+    }
   },
   "sources": [
     "ANSM, jeu « ANSM Open Data » (data.gouv.fr), Licence Ouverte 2.0",

@@ -114,7 +114,7 @@ l'ANSM dit qu'elle y est.
 ne peut pas dire « sans ». Le site affiche par exemple : « L'ANSM signale du sorbitol, absent de la liste des
 excipients du RCP : vérifier avec le pharmacien. »
 
-### `excipients.parquet` : la liste complète de la 6.1 (90 639 lignes)
+### `excipients.parquet` : la liste complète de la 6.1 (91 144 lignes)
 
 Pour afficher la composition d'un médicament telle que le RCP la donne.
 

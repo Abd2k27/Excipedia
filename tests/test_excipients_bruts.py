@@ -80,7 +80,7 @@ def test_controles_verts(tmp_path):
 
 
 def test_controles_rouges(tmp_path):
-    sections = fausses_sections(tmp_path, {"111": "Opadry (hypromellose, talc", "222": "Talc"})
+    sections = fausses_sections(tmp_path, {"111": "Opadry hypromellose), talc", "222": "Talc"})
     resultat = lancer(sections)
     assert not excipients_bruts_suspects(resultat.value).passed  # 1 libellé suspect sur 2
 

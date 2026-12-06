@@ -146,14 +146,57 @@ MOTS_PARTIE = re.compile(
 # ou « Solution d'hydroxyde de sodium » pour des sous-titres.
 SOUS_TITRE_NU = re.compile(
     r"^(?:contenu|noyau|enveloppe|pelliculage|pellicule|enrobage|encre|corps|t[êe]te|coque|composition|"
-    r"comprim[ée]s?|g[ée]lules?|capsules?|couche|solvant|rev[êe]tement)\b[^\d()]{0,55}$",
+    r"comprim[ée]s?|g[ée]lules?|capsules?|couche|solvant|rev[êe]tement)\b[^\d()]{0,55}(?:\(([^()]{1,60})\))?$",
     re.I,
 )
+
+# Nom d'un mélange du commerce ou d'un produit composé (et non d'une partie du médicament) : ce qui suit sa
+# déclaration (« Opadry rose 85F240048 : », « Pelliculage (Opadry QX Marron) », « *Composition de l'arôme : »)
+# est sa composition.
+MELANGE_NOMME = re.compile(
+    r"opadry|opacode|sepifilm|premix|aquapolish|tabcoat|ar[ôo]me|parfum|[ée]lixir|colorant|m[ée]lange|"
+    r"contenant$|constitu[ée]e? (?:par|de)$|compos[ée]e? de$",
+    re.I,
+)
+SUFFIXE_COMPOSITION = re.compile(r"\s*(?:contenant|constitu[ée]e? (?:par|de)|compos[ée]e? de)$", re.I)
+COMPOSITION_DE = re.compile(
+    r"^(?:la\s+)?composition\s+(?:de\s+l[’']\s?|du\s+|de\s+la\s+|des\s+|de\s+|d[’']\s?)(.+)$", re.I
+)
+NOTE = re.compile(r"^(\*+)\s*")  # « *Composition de l'arôme : … » : la note d'un excipient marqué « arôme* »
+ETOILES_EN_FIN = re.compile(r"(\*+)[\s.;,:]*$")
 
 
 def est_sous_titre_nu(ligne: str) -> bool:
     """Ligne qui n'est qu'un sous-titre de partie sans « : » ; pas de virgule (sinon c'est une liste)."""
     return bool(SOUS_TITRE_NU.match(nettoyer_libelle(ligne))) and not any(c in ligne for c in ",;:")
+
+
+def melange_declare(avant: str) -> str | None:
+    """« Opadry rose 85F240048 » → le mélange ; « Composition de l'arôme caramel » → « arôme caramel » ;
+    « Pelliculage du comprimé » → None (une partie du médicament)."""
+    m = COMPOSITION_DE.match(avant)
+    nom = m.group(1) if m else avant
+    if MELANGE_NOMME.search(nom):
+        return nettoyer_libelle(SUFFIXE_COMPOSITION.sub("", nom))
+    return None
+
+
+def crochets(ligne: str) -> str:
+    """Crochets appariés lus comme des parenthèses (« OPADRY II blanc [hypromellose, …] ») ; un crochet orphelin
+    (« … oxyde de fer jaune (E172)]. ») est retiré."""
+    if ligne.count("[") == ligne.count("]"):
+        return ligne.replace("[", "(").replace("]", ")")
+    return ligne.replace("[", " ").replace("]", " ")
+
+
+def reparer_parentheses(ligne: str) -> str:
+    """Parenthèse(s) jamais refermée(s) refermée(s) en fin de ligne
+    (« OPADRY II Jaune (alcool polyvinylique, …, talc. » : le RCP a oublié la dernière)."""
+    profondeur = profondeur_finale(ligne)
+    if profondeur > 0:
+        fin = len(ligne.rstrip(" .;,"))
+        ligne = ligne[:fin] + ")" * profondeur + ligne[fin:]
+    return ligne
 
 
 NUMERO_E = re.compile(r"^E\s?(\d{3,4}[a-z]?)(?:\s?\(?([ivx]+)\)?)?$", re.I)
@@ -237,7 +280,7 @@ def separer_parentheses(item: str) -> tuple[str, list[str]]:
 
 def nettoyer_libelle(texte: str) -> str:
     texte = re.sub(r"^[-–•·*]\s*", "", texte.strip())  # puce en tête
-    return texte.strip(" .;,:").strip()
+    return texte.strip(" .;,:*").strip()  # « arôme orange* » : l'étoile renvoie à une note
 
 
 def recoller_lignes(lignes: list[str]) -> list[str]:
@@ -328,38 +371,77 @@ def decouper_61(texte: str) -> list[dict]:
                  "trace": False, "a_verifier": False, "aucun_excipient": True, "texte_source": texte}]
 
     resultat: list[dict] = []
-    partie = None
-    lignes = separer_phrases(recoller_lignes([l.strip() for l in texte.split("\n") if l.strip()]))
+    partie, melange = None, ""  # melange : le mélange dont les lignes suivantes donnent la composition
+    notes: dict[str, tuple[str | None, str]] = {}  # « * » → (partie, libellé) de l'excipient qui y renvoie
+    lignes = [l.strip() for l in texte.split("\n") if l.strip()]
+    lignes = separer_phrases(recoller_lignes([crochets(l) for l in lignes]))
     for n, ligne in enumerate(lignes):
         # « Pelliculage » seul sur sa ligne, suivi d'autres lignes : un sous-titre. En dernière ligne, c'est
-        # un excipient (« Encre d'impression »).
+        # un excipient (« Encre d'impression »). « Pelliculage (Opadry QX Marron) » : la suite est l'Opadry.
         if n < len(lignes) - 1 and est_sous_titre_nu(ligne):
-            partie = nettoyer_libelle(ligne)
+            sous_titre = SOUS_TITRE_NU.match(nettoyer_libelle(ligne))
+            nom_melange = sous_titre.group(1) and melange_declare(sous_titre.group(1))
+            partie = nettoyer_libelle(ligne[: ligne.index("(")] if nom_melange else ligne)
+            melange = nom_melange or ""
+            if melange:
+                resultat += analyser_item(melange, partie, "", False)
             continue
+        # « *Composition de l'arôme : … » ou « * Glycérol, … » : la composition de l'excipient marqué « * ».
+        note = NOTE.match(ligne)
+        parent_note = None
+        if note and (note.group(1) in notes or "*" in notes):
+            partie_note, parent_note = notes.get(note.group(1)) or notes["*"]
+            ligne = ligne[note.end():]
+        ligne = reparer_parentheses(ligne)
         if profondeur_finale(ligne) != 0:  # parenthèses déséquilibrées : on garde la ligne entière
             resultat.append({"partie": partie, "libelle": nettoyer_libelle(ligne), "numero_e": None,
                              "precision": None, "contenu_dans": None, "trace": False, "a_verifier": True,
                              "aucun_excipient": False, "texte_source": ligne})
             continue
-        contenu, parent = ligne, ""
+        contenu, parent = ligne, parent_note or ""
         # Jusqu'à deux « : » : « Pelliculage : Opadry jaune : hypromellose, talc ».
         for _ in range(2):
             i = deux_points_hors_parentheses(contenu)
             if i < 0:
                 break
             avant, apres = nettoyer_libelle(contenu[:i]), contenu[i + 1:].strip()
-            if not apres and len(avant) <= 80 and not parent:  # sous-titre seul sur sa ligne
-                partie, contenu = avant, ""
+            if parent_note:  # « *Encre noire pour impression : … » : le nom est déjà connu
+                if len(avant) <= 80 and "," not in avant:
+                    contenu = apres
+                break
+            declare = melange_declare(avant) if len(avant) <= 80 else None
+            if not apres and len(avant) <= 80 and not parent:  # titre seul sur sa ligne
+                sous_titre = SOUS_TITRE_NU.match(avant)
+                if sous_titre and sous_titre.group(1) and melange_declare(sous_titre.group(1)):
+                    # « Pelliculage (Opadry II rose) : » puis la composition de l'Opadry
+                    partie = nettoyer_libelle(avant[: avant.index("(")])
+                    declare = melange_declare(sous_titre.group(1))
+                if declare:  # « Opadry rose 85F240048 : » puis sa composition, ligne à ligne
+                    resultat += analyser_item(declare, partie, "", False)
+                    melange = declare
+                else:
+                    partie, melange = avant, ""
+                contenu = ""
                 break
             if not avant or len(avant) > 80 or "," in avant:
                 break
-            if MOTS_PARTIE.search(avant) and not parent:  # « Pelliculage : … » : sous-titre en tête de ligne
-                partie, contenu = avant, apres
+            sous_titre = SOUS_TITRE_NU.match(avant)
+            if declare and COMPOSITION_DE.match(avant):  # « Composition de l'arôme caramel : vanilline, … »
+                contenu, parent = apres, declare
+            elif sous_titre and sous_titre.group(1) and melange_declare(sous_titre.group(1)) and not parent:
+                # « Pelliculage (Opadry AMB blanc OY-B-28920) : hypromellose, … »
+                partie = nettoyer_libelle(avant[: avant.index("(")])
+                parent = melange_declare(sous_titre.group(1))
+                resultat += analyser_item(parent, partie, "", False)
+                contenu, melange = apres, ""
+            elif MOTS_PARTIE.search(avant) and not parent and not declare:  # « Pelliculage : … » : sous-titre
+                partie, melange, contenu = avant, "", apres
             else:  # « Opadry II rouge 85G35208 : … » : un mélange suivi de sa composition
                 resultat += analyser_item(avant, partie, parent, False)
                 contenu, parent = apres, avant
         if not contenu:
             continue
+        parent = parent or melange
         for item in couper_hors_parentheses(contenu):
             if nettoyer_libelle(item).lower() in TEXTES_AUCUN or not nettoyer_libelle(item):
                 continue
@@ -367,7 +449,12 @@ def decouper_61(texte: str) -> list[dict]:
             trace = TRACE_EN_TETE.match(item)
             if trace and item[trace.end():].strip():
                 item = item[trace.end():]
-            resultat += analyser_item(item, partie, parent, bool(trace))
+            lignes_item = analyser_item(item, partie_note if parent_note else partie, parent, bool(trace))
+            etoiles = ETOILES_EN_FIN.search(separer_parentheses(item)[0])
+            if etoiles and lignes_item:
+                notes[etoiles.group(1)] = (lignes_item[0]["partie"], lignes_item[0]["libelle"])
+                notes.setdefault("*", notes[etoiles.group(1)])
+            resultat += lignes_item
     return resultat
 
 

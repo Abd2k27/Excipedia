@@ -167,8 +167,98 @@ def test_aucun_excipient():
 
 
 def test_parentheses_desequilibrees_a_verifier():
-    (ligne,) = decouper_61("Opadry jaune (hypromellose, talc")
+    (ligne,) = decouper_61("Opadry jaune hypromellose), talc")  # une fermante de trop : on ne devine pas
     assert ligne["a_verifier"] and libelle_suspect(ligne)
+
+
+def test_parenthese_jamais_refermee_refermee_en_fin_de_ligne():
+    assert resume("Pelliculage : OPADRY II Jaune 85F32553 (alcool polyvinylique, dioxyde de titane (E171), talc.") == [
+        ("Pelliculage", "OPADRY II Jaune 85F32553", None, None, False),
+        ("Pelliculage", "alcool polyvinylique", None, "OPADRY II Jaune 85F32553", False),
+        ("Pelliculage", "dioxyde de titane", "E171", "OPADRY II Jaune 85F32553", False),
+        ("Pelliculage", "talc", None, "OPADRY II Jaune 85F32553", False),
+    ]
+
+
+def test_crochets_comme_parentheses():
+    assert resume("Pelliculage : OPADRY II blanc YS-22-18096 [hypromellose (E464), dioxyde de titane (E171)].") == [
+        ("Pelliculage", "OPADRY II blanc YS-22-18096", None, None, False),
+        ("Pelliculage", "hypromellose", "E464", "OPADRY II blanc YS-22-18096", False),
+        ("Pelliculage", "dioxyde de titane", "E171", "OPADRY II blanc YS-22-18096", False),
+    ]
+
+
+def test_crochet_orphelin_retire():
+    assert resume("Opadry II Orange 85F23888 : talc, jaune orangé S (E110)].") == [
+        (None, "Opadry II Orange 85F23888", None, None, False),
+        (None, "talc", None, "Opadry II Orange 85F23888", False),
+        (None, "jaune orangé S", "E110", "Opadry II Orange 85F23888", False),
+    ]
+
+
+def test_partie_et_melange_en_titre():
+    assert resume("Noyau : talc\nPelliculage (opadry II rose) :\nhypromellose") == [
+        ("Noyau", "talc", None, None, False),
+        ("Pelliculage", "opadry II rose", None, None, False),
+        ("Pelliculage", "hypromellose", None, "opadry II rose", False),
+    ]
+
+
+def test_partie_et_melange_sur_la_meme_ligne():
+    assert resume("Pelliculage (opadry AMB blanc OY-B-28920) : hypromellose, talc") == [
+        ("Pelliculage", "opadry AMB blanc OY-B-28920", None, None, False),
+        ("Pelliculage", "hypromellose", None, "opadry AMB blanc OY-B-28920", False),
+        ("Pelliculage", "talc", None, "opadry AMB blanc OY-B-28920", False),
+    ]
+
+
+def test_melange_annonce_puis_composition_ligne_a_ligne():
+    texte = ("Noyau du comprimé :\nLactose\nPelliculage du comprimé :\nOpadry II, jaune 85F42129 contenant :\n"
+             "Alcool polyvinylique\nDioxyde de titane (E171)")
+    assert resume(texte) == [
+        ("Noyau du comprimé", "Lactose", None, None, False),
+        ("Pelliculage du comprimé", "Opadry II, jaune 85F42129", None, None, False),
+        ("Pelliculage du comprimé", "Alcool polyvinylique", None, "Opadry II, jaune 85F42129", False),
+        ("Pelliculage du comprimé", "Dioxyde de titane", "E171", "Opadry II, jaune 85F42129", False),
+    ]
+    # Sous-titre de partie suivi du mélange entre parenthèses : « Pelliculage (Opadry QX Marron) »
+    assert resume("Noyau\nPovidone\nPelliculage (Opadry QX Marron)\nTalc, dioxyde de titane (E171)") == [
+        ("Noyau", "Povidone", None, None, False),
+        ("Pelliculage", "Opadry QX Marron", None, None, False),
+        ("Pelliculage", "Talc", None, "Opadry QX Marron", False),
+        ("Pelliculage", "dioxyde de titane", "E171", "Opadry QX Marron", False),
+    ]
+    # Un nouveau sous-titre referme le mélange
+    assert resume("Opadry rose 85F240048 :\nTalc\nEncre d'impression :\nGomme laque")[-1] == (
+        "Encre d'impression", "Gomme laque", None, None, False)
+
+
+def test_note_etoile_donne_la_composition():
+    texte = ("Cellulose, arôme orange-pamplemousse*.\n*Composition de l'arôme : maltodextrine, sorbitol.")
+    assert resume(texte) == [
+        (None, "Cellulose", None, None, False),
+        (None, "arôme orange-pamplemousse", None, None, False),
+        (None, "maltodextrine", None, "arôme orange-pamplemousse", False),
+        (None, "sorbitol", None, "arôme orange-pamplemousse", False),
+    ]
+    texte = ("Pelliculage : Dry premix 37781 RBC*, macrogol 6000.\n* Glycérol, dioxyde de titane (E171).")
+    assert resume(texte)[-1] == ("Pelliculage", "dioxyde de titane", "E171", "Dry premix 37781 RBC", False)
+    texte = ("Enveloppe : gélatine, encre noire pour impression*.\n"
+             "*Encre noire pour impression : Gommes laques, éthanol.")
+    assert resume(texte)[-1] == ("Enveloppe", "éthanol", None, "encre noire pour impression", False)
+    # Deux notes : « * » et « ** »
+    texte = "Arôme vanille*, arôme citron**.\n*vanilline, éthanol.\n**citral."
+    assert [(l[1], l[3]) for l in resume(texte)][2:] == [
+        ("vanilline", "Arôme vanille"), ("éthanol", "Arôme vanille"), ("citral", "arôme citron")]
+
+
+def test_composition_d_un_arome_sans_etoile():
+    texte = "Saccharose, arôme caramel, eau.\nComposition de l'arôme caramel : vanilline, propylène glycol."
+    assert resume(texte)[-2:] == [
+        (None, "vanilline", None, "arôme caramel", False), (None, "propylène glycol", None, "arôme caramel", False)]
+    # « Composition de l'enveloppe de la gélule : » reste une partie
+    assert resume("Composition de l'enveloppe de la gélule : gélatine")[0][:2] == (
+        "Composition de l'enveloppe de la gélule", "gélatine")
 
 
 def test_sous_titre_sans_deux_points_seul_sur_sa_ligne():

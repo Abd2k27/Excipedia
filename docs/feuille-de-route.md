@@ -70,8 +70,12 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       décrits en note « * ») lues « directe ». Rapport : `annotation/resultats.md`
 - [ ] Mesure humaine (la seule à citer) : `lot_A.xlsx` et `lot_B.xlsx`, 40 RCP chacun dont 20 communs (kappa),
       tirés parmi les non-pièges, à l'aveugle ; puis `python -m excipedia.annotation mesurer`
-- [ ] Reconnaître les mélanges nommés entre crochets, après « : » ou « contenant : », et les compositions en note
-      « * » (14 types de présence faux sur 273)
+- [x] Reconnaître les mélanges nommés : crochets (« OPADRY II blanc […] »), crochet orphelin retiré, parenthèse
+      jamais refermée refermée en fin de ligne, « Opadry rose 85F240048 : » ou « … contenant : » puis la composition
+      ligne à ligne, « Pelliculage (Opadry QX Marron) », notes « * » / « ** » et « Composition de l'arôme … : ».
+      Sur toute la base : aucune catégorie gagnée ni perdue, 422 présences « directe » → « mélange » et 4 → « trace »
+      (« * peut contenir des traces de soja »), libellés suspects 190 → 142. Échantillon : bon type 94,9 % → 99,6 %
+      (reste « cellulose microcristalline (SEPIFILM 752 blanc) », ambigu)
 - [x] Contrôles sur les données : `publication_coherente` (identifiants, composition vide, présence en double)
       et `publication_stable` (avertissement si un nombre baisse de plus de 5 % d'une publication à l'autre)
 - [x] Contrôle de concordance : asset `concordance_ansm` et contrôle `concordance_ansm_non_trouves`

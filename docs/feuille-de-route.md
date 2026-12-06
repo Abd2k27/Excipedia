@@ -63,9 +63,15 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       (« Oxyde de fer rouge (E 110) »). Corrigé au passage : 1 360 sous-titres sans « : » lus comme des excipients,
       et les « Peut contenir des traces de… » hors parenthèses
 - [ ] Regrouper les 200 noms les plus fréquents en substances (si l'outil de recherche en a besoin)
-- [ ] Annoter ≈ 200 RCP à la main et mesurer la précision de l'extraction. Outil prêt (`excipedia/annotation.py`,
-      `annotation/LISEZMOI.md`) : 160 au hasard par strate + 40 pièges, 2 lots de 110 dont 20 communs (kappa),
-      à l'aveugle ; reste à annoter, puis `python -m excipedia.annotation mesurer`
+- [x] Mesure provisoire de la précision : 200 RCP (160 au hasard par strate + 40 pièges) lus par Claude avec les
+      consignes d'annotation (`annotation/lot_claude.xlsx`). Présence ou absence : 273 sur 273, aucun désaccord avec
+      Excipedia (précision et rappel 100 % sur cet échantillon). Type de présence juste dans 94,9 % des cas : 14
+      catégories dans un mélange nommé (« OPADRY II blanc […] », « Opadry II, jaune … contenant : », arôme ou encre
+      décrits en note « * ») lues « directe ». Rapport : `annotation/resultats.md`
+- [ ] Mesure humaine (la seule à citer) : `lot_A.xlsx` et `lot_B.xlsx`, 40 RCP chacun dont 20 communs (kappa),
+      tirés parmi les non-pièges, à l'aveugle ; puis `python -m excipedia.annotation mesurer`
+- [ ] Reconnaître les mélanges nommés entre crochets, après « : » ou « contenant : », et les compositions en note
+      « * » (14 types de présence faux sur 273)
 - [x] Contrôles sur les données : `publication_coherente` (identifiants, composition vide, présence en double)
       et `publication_stable` (avertissement si un nombre baisse de plus de 5 % d'une publication à l'autre)
 - [x] Contrôle de concordance : asset `concordance_ansm` et contrôle `concordance_ansm_non_trouves`
@@ -119,3 +125,4 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-12-03 | Les déclarations de l'ANSM passent par le même classement que la 6.1 | Une seule source de vérité (`categories.yaml`) ; pas de table de correspondance à tenir à la main |
 | 2026-12-04 | Le site lit `data/publication/` (Release GitHub), jamais les fichiers intermédiaires | Noms et colonnes fixes, `version_format` qui monte à chaque changement : les deux pistes avancent sans se bloquer |
 | 2026-12-05 | Une déclaration de l'ANSM absente de la 6.1 est publiée (`ansm_seulement`), pas ignorée | Par prudence : un excipient caché dans un arôme ou une lécithine de soja non précisée ne doit jamais apparaître « sans » |
+| 2026-12-06 | Claude lit les 200 RCP de l'échantillon ; les humains n'en annotent que 60 (dont 20 en commun), à l'aveugle | Trouve vite les erreurs probables ; la mesure humaine reste la seule citée et vérifie aussi la lecture de Claude, qui peut se tromper comme Excipedia |

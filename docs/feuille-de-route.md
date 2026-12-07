@@ -68,8 +68,13 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       Excipedia (précision et rappel 100 % sur cet échantillon). Type de présence juste dans 94,9 % des cas : 14
       catégories dans un mélange nommé (« OPADRY II blanc […] », « Opadry II, jaune … contenant : », arôme ou encre
       décrits en note « * ») lues « directe ». Rapport : `annotation/resultats.md`
-- [ ] Mesure humaine (la seule à citer) : `lot_A.xlsx` et `lot_B.xlsx`, 40 RCP chacun dont 20 communs (kappa),
-      tirés parmi les non-pièges, à l'aveugle ; puis `python -m excipedia.annotation mesurer`
+- [x] Mesure humaine (la seule à citer), 7 déc. 2026 : 60 RCP tirés au hasard, annotés à la main et à l'aveugle.
+      69 catégories présentes : 69 trouvées, aucune en trop (précision et rappel 100 % ; avec 69 cas, au moins
+      ≈ 95 % avec une confiance de 95 %). Type de présence juste : 97,1 % (2 cas discutables : couche de pigment
+      d'un patch, « (SEPIFILM 752 blanc) »). Lecture de Claude : 69 sur 69 également. Limites : les deux lots ont été
+      annotés par la même personne (le kappa de 1,00 mesure sa constance, pas l'accord entre deux personnes) ;
+      les catégories rares (éthanol, aspartame, colorants azoïques, parabènes…) n'apparaissent pas dans ces 60 RCP
+- [ ] Faire annoter les 20 RCP communs par une deuxième personne, pour un vrai kappa (≈ 40 min)
 - [x] Reconnaître les mélanges nommés : crochets (« OPADRY II blanc […] »), crochet orphelin retiré, parenthèse
       jamais refermée refermée en fin de ligne, « Opadry rose 85F240048 : » ou « … contenant : » puis la composition
       ligne à ligne, « Pelliculage (Opadry QX Marron) », notes « * » / « ** » et « Composition de l'arôme … : ».

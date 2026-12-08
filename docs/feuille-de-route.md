@@ -92,12 +92,15 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 
 ## Phase 4 : chargement et analyse (≈ 1 semaine)
 
-- [x] Asset `publication` : 7 fichiers Parquet à noms et colonnes fixes et `meta.json` dans `data/publication/`,
+- [x] Asset `publication` : 7 fichiers Parquet (8 avec `comparaisons`) à noms et colonnes fixes et `meta.json` dans `data/publication/`,
       contrôle `publication_coherente` ; échantillon de 20 groupes dans `exemples/` ; contrat décrit dans
       `docs/donnees-pour-le-site.md` ; première Release GitHub `donnees-2026-11-10`
-- [ ] Schéma DuckDB : médicaments, groupes, excipients, catégories, comparaison par groupe
-- [ ] Asset `comparaison_groupes` et export Parquet
-- [ ] Résultat clé : « dans X % des groupes, changer de générique change l'exposition à telle catégorie »
+- [x] Schéma : les fichiers Parquet publiés, lus par DuckDB (pas de fichier `.duckdb` à part)
+- [x] Asset `comparaison_groupes` (groupe `analyse`) : une ligne par (groupe, catégorie), publiée en
+      `comparaisons.parquet` (2 318 lignes) ; contrôles de cohérence avec `presences`
+- [x] Résultat clé, page [`resultats.md`](resultats.md) régénérée par l'asset `resultats` : **dans 633 groupes
+      sur 1 406 (45 %), changer de générique change l'exposition à au moins une catégorie** (577 avec une version
+      sans non indisponible). Lactose : 321 des 647 groupes concernés (50 %)
 
 ## Phase 5 : automatisation (3 à 5 jours)
 
@@ -135,3 +138,5 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-12-04 | Le site lit `data/publication/` (Release GitHub), jamais les fichiers intermédiaires | Noms et colonnes fixes, `version_format` qui monte à chaque changement : les deux pistes avancent sans se bloquer |
 | 2026-12-05 | Une déclaration de l'ANSM absente de la 6.1 est publiée (`ansm_seulement`), pas ignorée | Par prudence : un excipient caché dans un arôme ou une lécithine de soja non précisée ne doit jamais apparaître « sans » |
 | 2026-12-06 | Claude lit les 200 RCP de l'échantillon ; les humains n'en annotent que 60 (dont 20 en commun), à l'aveugle | Trouve vite les erreurs probables ; la mesure humaine reste la seule citée et vérifie aussi la lecture de Claude, qui peut se tromper comme Excipedia |
+| 2026-12-08 | Comparaison par groupe : « contient » = directe, mélange, traces ou déclarée par la seule ANSM ; compositions incomplètes à part | Prudence : on n'affirme jamais qu'une version sans existe à tort |
+| 2026-12-08 | Pas de fichier `.duckdb` ; `comparaisons.parquet` ajouté sans monter `version_format` | Les Parquet lus par DuckDB suffisent ; un fichier de plus ne gêne pas un lecteur existant |

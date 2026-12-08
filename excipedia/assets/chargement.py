@@ -3,8 +3,6 @@
 Les fichiers de data/intermediaire/ sont des fichiers de travail : leur nom porte la version du jeu ANSM et leurs
 colonnes peuvent changer. data/publication/ est le contrat avec l'outil : mêmes noms à chaque version, colonnes
 décrites dans docs/donnees-pour-le-site.md. Toute modification des colonnes fait monter VERSION_FORMAT.
-
-Asset prévu : comparaison_groupes.
 """
 import json
 import shutil
@@ -51,6 +49,10 @@ REQUETES = {
         FROM excipients_bruts WHERE NOT aucun_excipient ORDER BY cis, ordre""",
     "declarations_ansm": """
         SELECT cis, code, libelle, categorie FROM excipients_effet_notoire ORDER BY cis, code::INTEGER, categorie""",
+    # Ajout sans changement de format : un fichier de plus ne gêne pas les lecteurs existants.
+    "comparaisons": """
+        SELECT code_groupe, categorie, membres_connus, avec, sans, sans_disponibles, inconnus, statut
+        FROM comparaison_groupes ORDER BY code_groupe::INTEGER, categorie""",
 }
 
 SOURCES = [
@@ -115,19 +117,20 @@ def publier(entrees: dict[str, str], dossier: Path, jeu_ansm: str) -> dict[str, 
 @dg.asset(
     group_name="chargement",
     description="Les fichiers publiés pour l'outil de recherche (data/publication/) : medicaments, groupes, membres, "
-    "categories, presences, excipients, declarations_ansm (Parquet, noms et colonnes fixes) et meta.json "
+    "categories, presences, excipients, declarations_ansm, comparaisons (Parquet, noms et colonnes fixes) et meta.json "
     "(version du jeu ANSM, version du format). Décrits dans docs/donnees-pour-le-site.md. Renvoie le dossier.",
 )
 def publication(
     context: dg.AssetExecutionContext, jeu_ansm: str, medicaments: str, groupes_generiques: str,
     excipients_bruts: str, excipients_classes: str, excipients_effet_notoire: str, concordance_ansm: str,
+    comparaison_groupes: str,
 ) -> dg.MaterializeResult:
     dossier = dossier_publication()
     lignes = publier({
         "medicaments": medicaments, "groupes": groupes_generiques,
         "membres": str(chemin_membres(groupes_generiques)), "excipients_bruts": excipients_bruts,
         "excipients_classes": excipients_classes, "excipients_effet_notoire": excipients_effet_notoire,
-        "concordance": concordance_ansm,
+        "concordance": concordance_ansm, "comparaison_groupes": comparaison_groupes,
     }, dossier, jeu_ansm)
     context.log.info(f"Publié dans {dossier} : {lignes}")
     return dg.MaterializeResult(
@@ -156,6 +159,19 @@ COHERENCE = {
     "excipient_medicament_inconnu": "SELECT cis FROM excipients WHERE cis NOT IN (SELECT cis FROM medicaments)",
     "declaration_categorie_inconnue": """SELECT categorie FROM declarations_ansm
                                          WHERE categorie NOT IN (SELECT code FROM categories)""",
+    "comparaison_groupe_non_comparable": """SELECT code_groupe FROM comparaisons
+                                            WHERE code_groupe NOT IN (SELECT code_groupe FROM groupes WHERE comparable)""",
+    "comparaison_categorie_inconnue": """SELECT categorie FROM comparaisons
+                                         WHERE categorie NOT IN (SELECT code FROM categories)""",
+    "comparaison_comptes_faux": """SELECT code_groupe FROM comparaisons WHERE avec < 1 OR sans < 0
+                                   OR avec + sans <> membres_connus OR sans_disponibles > sans
+                                   OR statut <> CASE WHEN sans = 0 THEN 'tous' ELSE 'variable' END""",
+    # Les comptes doivent se retrouver dans presences : l'outil affiche les deux.
+    "comparaison_desaccord_presences": """
+        SELECT c.code_groupe FROM comparaisons c WHERE c.avec <> (
+            SELECT count(DISTINCT p.cis) FROM presences p JOIN membres mb USING (cis) JOIN medicaments m USING (cis)
+            WHERE mb.code_groupe = c.code_groupe AND p.categorie = c.categorie
+              AND m.source_composition IN ('ansm', 'ema'))""",
 }
 
 

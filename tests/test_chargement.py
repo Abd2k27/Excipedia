@@ -11,6 +11,7 @@ from excipedia.assets.medicaments import (
     COLONNES_EEN, COLONNES_GROUPES, COLONNES_MEDICAMENTS, COLONNES_MEMBRES, chemin_membres,
 )
 from excipedia.assets.transformation import COLONNES_CLASSES, COLONNES_EXCIPIENTS, ecrire_parquet, lire_parquet
+from excipedia.assets.analyse import comparaison_groupes
 from excipedia.assets.qualite import concordance_ansm
 from excipedia.exemples import extraire
 
@@ -70,6 +71,10 @@ def intermediaires(tmp_path) -> dict[str, str]:
         context=dg.build_asset_context(), medicaments=entrees["medicaments"],
         excipients_classes=entrees["excipients_classes"],
         excipients_effet_notoire=entrees["excipients_effet_notoire"]).value
+    entrees["comparaison_groupes"] = comparaison_groupes(
+        context=dg.build_asset_context(), medicaments=entrees["medicaments"],
+        groupes_generiques=entrees["groupes_generiques"], excipients_classes=entrees["excipients_classes"],
+        concordance_ansm=entrees["concordance_ansm"]).value
     return entrees
 
 
@@ -115,6 +120,11 @@ def test_contenu(tmp_path, intermediaires):
     assert meta["version_format"] == 2 and meta["date_jeu_ansm"] == "2026-11-10"
     assert meta["lignes"]["medicaments"] == 4 and meta["precedent"] is None
     assert meta["medicaments_par_categorie"] == {"lactose": 1, "soja": 1}
+    # Groupe 10 : 3 membres connus (1, 2, 3) ; chaque catégorie n'est que dans un seul
+    comparaisons = {c["categorie"]: c for c in lire_parquet(dossier / "comparaisons.parquet")}
+    assert sorted(comparaisons) == ["lactose", "soja", "sorbitol"]
+    assert {(c["code_groupe"], c["avec"], c["sans"], c["statut"]) for c in comparaisons.values()} == {
+        ("10", 1, 2, "variable")}
 
 
 def test_republier_remplace(tmp_path, intermediaires):
@@ -167,3 +177,14 @@ def test_stabilite(tmp_path, intermediaires):
     dossier = publier(tmp_path, intermediaires)
     controle = publication_stable(str(dossier))
     assert not controle.passed and "lactose : 40 → 1" in controle.metadata["baisses"].value
+
+
+def test_coherence_comparaisons(tmp_path, intermediaires):
+    dossier = publier(tmp_path, intermediaires)
+    with duckdb.connect() as base:
+        base.execute(f"""COPY (SELECT * REPLACE (avec + 1 AS avec, sans - 1 AS sans)
+                               FROM '{dossier}/comparaisons.parquet' WHERE categorie = 'lactose')
+                         TO '{dossier}/c2.parquet' (FORMAT parquet)""")
+    (dossier / "c2.parquet").rename(dossier / "comparaisons.parquet")
+    controle = publication_coherente(str(dossier))
+    assert not controle.passed and controle.metadata["comparaison_desaccord_presences"].value == "10"

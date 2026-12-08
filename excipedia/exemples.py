@@ -56,6 +56,7 @@ def extraire(source: Path, cible: Path) -> dict[str, int]:
         filtres = {
             "groupes": "code_groupe IN (SELECT code_groupe FROM choisis)",
             "membres": "code_groupe IN (SELECT code_groupe FROM choisis)",
+            "comparaisons": "code_groupe IN (SELECT code_groupe FROM choisis)",
             "categories": "true",
         }
         for nom in REQUETES:

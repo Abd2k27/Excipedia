@@ -1,6 +1,6 @@
 # Les données pour le site : ce qui est disponible, où, et comment s'en servir
 
-Cette fiche est le contrat entre le pipeline (piste A) et le site (piste B). Le pipeline produit 7 fichiers
+Cette fiche est le contrat entre le pipeline (piste A) et le site (piste B). Le pipeline produit 8 fichiers
 Parquet et un `meta.json`. Leurs noms et leurs colonnes ne changent pas sans que `version_format` monte dans
 `meta.json` et que cette fiche soit mise à jour.
 
@@ -39,6 +39,8 @@ comparables les plus fournis. Il se refait avec `python -m excipedia.exemples` ;
 groupes ──code_groupe── membres ──cis── medicaments ──cis── presences      (catégories trouvées dans la 6.1)
  (1 613)                (9 674)         (9 627)       ├─cis── excipients     (liste complète de la 6.1)
                                                       └─cis── declarations_ansm (ce que l'ANSM déclare)
+   │
+   └──code_groupe── comparaisons (par groupe et catégorie : combien avec, combien sans)
 ```
 
 - On relie **toujours par `cis` ou `code_groupe`**, jamais par le nom (MOPRAL ≠ MOPRALPRO).
@@ -141,6 +143,26 @@ Les « excipients à effet notoire » déclarés par l'ANSM, indépendamment de 
 
 Utile surtout pour les 20 médicaments `incomplete` : c'est tout ce qu'on sait d'eux.
 
+### `comparaisons.parquet` : une ligne par (groupe, catégorie) (2 318 lignes)
+
+Le calcul « existe-t-il une version sans… dans ce groupe ? », déjà fait. Seulement pour les groupes comparables
+ayant au moins 2 médicaments de composition connue, et seulement pour les catégories qu'au moins un membre
+contient : pas de ligne = aucun membre connu ne la contient (ou groupe non comparé).
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `code_groupe` | texte | → `groupes` |
+| `categorie` | texte | → `categories.code` |
+| `membres_connus` | entier | Membres dont la composition est connue (`ansm` ou `ema`) |
+| `avec` | entier | Membres qui la contiennent : toute ligne de `presences`, `ansm_seulement` compris |
+| `sans` | entier | `membres_connus - avec` |
+| `sans_disponibles` | entier | Parmi les `sans`, ceux dont `disponibilite` ne vaut pas `INDISPONIBLE` |
+| `inconnus` | entier | Membres de composition incomplète, comptés ni avec ni sans |
+| `statut` | texte | `tous` (tous les connus la contiennent) ou `variable` (une version sans existe) |
+
+Les comptes se retrouvent exactement dans `presences` (contrôle `publication_coherente`). Le site peut afficher,
+sur la page d'un médicament qui contient du lactose : « 14 autres médicaments de ce groupe n'en contiennent pas ».
+
 ### `meta.json`
 
 ```json
@@ -237,12 +259,22 @@ WHERE cis = '60806188'
 ORDER BY ordre;
 ```
 
+### Les groupes où une version sans lactose existe
+
+```sql
+SELECT g.code_groupe, g.libelle, c.avec, c.sans, c.sans_disponibles
+FROM 'comparaisons.parquet' c JOIN 'groupes.parquet' g USING (code_groupe)
+WHERE c.categorie = 'lactose' AND c.statut = 'variable'
+ORDER BY c.sans DESC;
+```
+
 ## 6. Ce qui peut encore bouger, et comment on se prévient
 
 - Les **valeurs** changent à chaque nouvelle Release (nouveau jeu ANSM, `categories.yaml` amélioré) : c'est
   normal, le site ne suppose aucun chiffre.
 - Historique du format : **1** (4 déc. 2026), **2** (5 déc. 2026 : `presences` gagne `declare_ansm` et la
-  présence `ansm_seulement`).
+  présence `ansm_seulement`). Le 8 déc. 2026, ajout de `comparaisons.parquet` sans changer le format : un
+  fichier de plus ne gêne pas un lecteur existant.
 - Les **colonnes** ne changent pas sans que `version_format` monte, que cette fiche soit mise à jour dans le
   même commit, et que l'autre soit prévenu.
 - Une nouvelle Release porte le nom `donnees-<date du jeu ANSM>`. Plus tard (phase 5), GitHub Actions la

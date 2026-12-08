@@ -2,7 +2,7 @@
   "version_format": 2,
   "jeu_ansm": "2026-11-10_fcf9fed5",
   "date_jeu_ansm": "2026-11-10",
-  "genere_le": "2026-12-06T13:44:26+00:00",
+  "genere_le": "2026-12-08T10:59:58+00:00",
   "lignes": {
     "medicaments": 470,
     "groupes": 20,
@@ -10,7 +10,8 @@
     "categories": 12,
     "presences": 953,
     "excipients": 5642,
-    "declarations_ansm": 779
+    "declarations_ansm": 779,
+    "comparaisons": 80
   },
   "medicaments_par_categorie": {
     "arachide": 5,
@@ -28,7 +29,7 @@
   },
   "precedent": {
     "jeu_ansm": "2026-11-10_fcf9fed5",
-    "genere_le": "2026-12-06T13:42:37+00:00",
+    "genere_le": "2026-12-06T13:44:26+00:00",
     "lignes": {
       "medicaments": 9627,
       "groupes": 1613,

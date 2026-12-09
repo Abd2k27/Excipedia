@@ -1,16 +1,16 @@
 {
   "version_format": 2,
-  "jeu_ansm": "2026-11-10_fcf9fed5",
-  "date_jeu_ansm": "2026-11-10",
-  "genere_le": "2026-12-08T10:59:58+00:00",
+  "jeu_ansm": "2026-12-02_49790f11",
+  "date_jeu_ansm": "2026-12-02",
+  "genere_le": "2026-12-09T13:46:04+00:00",
   "lignes": {
-    "medicaments": 470,
+    "medicaments": 469,
     "groupes": 20,
-    "membres": 470,
+    "membres": 469,
     "categories": 12,
-    "presences": 953,
-    "excipients": 5642,
-    "declarations_ansm": 779,
+    "presences": 950,
+    "excipients": 5634,
+    "declarations_ansm": 778,
     "comparaisons": 80
   },
   "medicaments_par_categorie": {
@@ -18,18 +18,18 @@
     "aspartame": 311,
     "ble": 45,
     "colorants_azoiques": 327,
-    "dioxyde_de_titane": 5190,
+    "dioxyde_de_titane": 5201,
     "ethanol": 277,
-    "gelatine": 1389,
-    "lactose": 3921,
+    "gelatine": 1390,
+    "lactose": 3932,
     "parabenes": 126,
-    "saccharose": 544,
-    "soja": 269,
-    "sorbitol": 214
+    "saccharose": 547,
+    "soja": 268,
+    "sorbitol": 211
   },
   "precedent": {
     "jeu_ansm": "2026-11-10_fcf9fed5",
-    "genere_le": "2026-12-06T13:44:26+00:00",
+    "genere_le": "2026-12-08T10:59:58+00:00",
     "lignes": {
       "medicaments": 9627,
       "groupes": 1613,
@@ -37,7 +37,8 @@
       "categories": 12,
       "presences": 12666,
       "excipients": 91144,
-      "declarations_ansm": 12846
+      "declarations_ansm": 12846,
+      "comparaisons": 2318
     },
     "medicaments_par_categorie": {
       "arachide": 5,
@@ -79,7 +80,7 @@
     "891",
     "893",
     "1733",
-    "29",
-    "310"
+    "310",
+    "29"
   ]
 }

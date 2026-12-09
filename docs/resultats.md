@@ -1,12 +1,12 @@
 # Résultats : changer de générique change-t-il les excipients ?
 
-*Page générée automatiquement par l'asset `resultats` (jeu ANSM `2026-11-10_fcf9fed5`). Ne pas modifier à la main.*
+*Page générée automatiquement par l'asset `resultats` (jeu ANSM `2026-12-02_49790f11`). Ne pas modifier à la main.*
 
 ## Le résultat clé
 
-**Dans 633 groupes de génériques sur 1406 (45 %), changer de générique change l'exposition à au moins une des catégories suivies** : certains médicaments du groupe la contiennent, d'autres non.
+**Dans 644 groupes de génériques sur 1415 (46 %), changer de générique change l'exposition à au moins une des catégories suivies** : certains médicaments du groupe la contiennent, d'autres non.
 
-Dans 577 de ces groupes (41 % des 1406), au moins une version sans la catégorie n'est pas déclarée indisponible.
+Dans 579 de ces groupes (41 % des 1415), au moins une version sans la catégorie n'est pas déclarée indisponible.
 
 ## Par catégorie
 
@@ -14,12 +14,12 @@ Dans 577 de ces groupes (41 % des 1406), au moins une version sans la catégorie
 
 | Catégorie | Groupes concernés | Variable | Part | Variable, version sans disponible |
 |---|---|---|---|---|
-| Lactose | 647 | 321 | 50 % | 300 |
-| Dioxyde de titane | 724 | 217 | 30 % | 160 |
+| Lactose | 652 | 328 | 50 % | 300 |
+| Dioxyde de titane | 729 | 225 | 31 % | 165 |
 | Colorants azoïques | 142 | 131 | 92 % | 128 |
 | Soja | 119 | 102 | 86 % | 96 |
 | Gélatine | 228 | 83 | 36 % | 72 |
-| Alcool (éthanol) | 111 | 82 | 74 % | 80 |
+| Alcool (éthanol) | 111 | 82 | 74 % | 81 |
 | Saccharose (sucre) | 125 | 80 | 64 % | 80 |
 | Sorbitol | 90 | 70 | 78 % | 62 |
 | Aspartame | 67 | 47 | 70 % | 43 |
@@ -36,7 +36,7 @@ Dans 577 de ces groupes (41 % des 1406), au moins une version sans la catégorie
 
 ## Comment lire ces chiffres
 
-- Un groupe est comparé s'il a au moins deux médicaments dont la composition est connue (section 6.1 du RCP lue en entier, ANSM ou EMA) : 1406 groupes.
+- Un groupe est comparé s'il a au moins deux médicaments dont la composition est connue (section 6.1 du RCP lue en entier, ANSM ou EMA) : 1415 groupes.
 - « Contient » compte la présence directe, dans un mélange (lactose dans un pelliculage), à l'état de traces, et les catégories que seule l'ANSM déclare. On n'affirme donc jamais « sans » à tort ; l'erreur possible est dans l'autre sens.
 - On compare la présence, pas la quantité.
 - Ces chiffres informent ; ils ne remplacent ni le RCP officiel ni l'avis d'un pharmacien ou d'un médecin.

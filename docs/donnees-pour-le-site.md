@@ -8,14 +8,14 @@ Parquet et un `meta.json`. Leurs noms et leurs colonnes ne changent pas sans que
 
 | Quoi | Où | Pour quoi faire |
 |---|---|---|
-| **Toutes les données** (≈ 1,3 Mo) | Release GitHub `donnees-AAAA-MM-JJ` du dépôt, par exemple [`donnees-2026-11-10`](https://github.com/Abd2k27/Excipedia/releases/tag/donnees-2026-11-10) | Le site réel |
+| **Toutes les données** (≈ 1,3 Mo) | Release GitHub `donnees-AAAA-MM-JJ` du dépôt, toujours la [dernière](https://github.com/Abd2k27/Excipedia/releases/latest) | Le site réel |
 | **Un échantillon** (20 groupes, 470 médicaments, 100 Ko) | Dossier [`exemples/`](../exemples) du dépôt, versionné | Développer hors ligne, tests du site |
 | Les données fraîches, chez la piste A | `data/publication/`, écrit par l'asset Dagster `publication` | Préparer la Release suivante |
 
 **Récupérer les données** sans lancer le pipeline :
 
 ```bash
-gh release download donnees-2026-11-10 -R Abd2k27/Excipedia -D donnees
+gh release download -R Abd2k27/Excipedia -D donnees   # la dernière Release
 ```
 
 Ou sans `gh`, fichier par fichier, toujours la dernière Release :

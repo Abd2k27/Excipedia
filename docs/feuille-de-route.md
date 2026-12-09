@@ -113,7 +113,8 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
       et `exemples/` poussés à jour
 - [x] Alerte : un contrôle « erreur » qui échoue bloque la publication et fait échouer la tâche (e-mail de
       GitHub) ; les avertissements sont écrits dans les notes de la Release
-- [ ] Vérifier le premier passage sur GitHub (jeu ANSM du 2 décembre 2026)
+- [x] Premier passage sur GitHub le 9 déc. 2026 : réussi en 3 h 20 sans cache, Release `donnees-2026-12-02`
+      publiée, résultats et échantillon poussés par le bot (644 groupes sur 1 415, 46 %)
 
 ## Phase 6 : outil de recherche (1 à 2 semaines)
 

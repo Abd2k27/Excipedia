@@ -15,5 +15,9 @@ defs = dg.Definitions(
     asset_checks=dg.load_asset_checks_from_modules([extraction, ema, transformation, medicaments, qualite, chargement]),
     # La clé « telechargeur » est le nom du paramètre que les assets utilisent pour la recevoir.
     resources={"telechargeur": Telechargeur(pause_secondes=1.0)},
-    # Plus tard : schedules=[...] (relance hebdomadaire).
+    # Le passage complet, lancé chaque semaine par GitHub Actions (excipedia.automatisation). Pas de planification
+    # dans Dagster : elle demanderait un ordinateur allumé en permanence.
+    jobs=[dg.define_asset_job(
+        "tout", selection=dg.AssetSelection.all() - dg.AssetSelection.groups("exemple"),
+        description="Tout le pipeline, de l'extraction à la publication, avec ses contrôles.")],
 )

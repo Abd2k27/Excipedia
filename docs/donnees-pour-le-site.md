@@ -277,18 +277,25 @@ ORDER BY c.sans DESC;
   fichier de plus ne gêne pas un lecteur existant.
 - Les **colonnes** ne changent pas sans que `version_format` monte, que cette fiche soit mise à jour dans le
   même commit, et que l'autre soit prévenu.
-- Une nouvelle Release porte le nom `donnees-<date du jeu ANSM>`. Plus tard (phase 5), GitHub Actions la
-  publiera tout seul chaque mois.
+- Une nouvelle Release porte le nom `donnees-<date du jeu ANSM>`. GitHub Actions la publie tout seul quand
+  l'ANSM sort un nouveau jeu (environ une fois par mois) : le site peut toujours lire la dernière Release.
 
-## 7. Comment la piste A publie une nouvelle Release
+## 7. Comment une nouvelle Release est publiée
 
-1. Dans Dagster, matérialiser `publication` (et ses parents si le jeu ANSM a changé) ; le contrôle
-   `publication_coherente` doit passer, et `publication_stable` signale toute baisse de plus de 5 % depuis la
-   publication précédente.
-2. Refaire l'échantillon si le format a changé : `python -m excipedia.exemples`, puis commit.
-3. Publier :
+**Automatiquement**, par le workflow GitHub Actions `Données` (`.github/workflows/donnees.yml`), chaque lundi :
+
+1. Il regarde la dernière version du jeu ANSM. Si la Release `donnees-<date>` existe déjà, il s'arrête.
+2. Sinon, il lance tout le pipeline (`python -m excipedia.automatisation lancer --menage`), avec ses 16 contrôles.
+3. Si aucun contrôle de sévérité « erreur » n'échoue, il crée la Release, avec en notes le résultat clé et les
+   contrôles en avertissement, puis pousse `docs/resultats.md` et `exemples/` à jour sur `main`. Sinon, la
+   tâche échoue, rien n'est publié et GitHub prévient par e-mail.
+
+Le résumé de chaque passage est dans l'onglet Actions du dépôt.
+
+**À la main**, si besoin : onglet Actions → Données → *Run workflow*. Ou en local :
 
 ```bash
-gh release create donnees-2026-11-10 data/publication/* -R Abd2k27/Excipedia \
-  --title "Données du 10 novembre 2026" --notes-file docs/notes-release.md
+python -m excipedia.automatisation lancer
+gh release create donnees-<date> data/publication/* -R Abd2k27/Excipedia \
+  --title "Données du <date>" --notes-file data/notes-release.md
 ```

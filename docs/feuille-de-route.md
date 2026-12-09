@@ -104,10 +104,16 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 
 ## Phase 5 : automatisation (3 à 5 jours)
 
-- [ ] Planification hebdomadaire dans Dagster (rythme de publication de l'ANSM)
-- [ ] Traitement incrémental : ne refaire que ce qui a changé
-- [ ] GitHub Actions : tests à chaque envoi, pipeline mensuel, publication de la base en *release*
-- [ ] Alerte si un contrôle échoue
+- [x] Passage hebdomadaire par GitHub Actions (workflow `Données`, chaque lundi), pas par Dagster ; publication
+      seulement quand l'ANSM sort un nouveau jeu (≈ une fois par mois). Job Dagster `tout` et script
+      `python -m excipedia.automatisation`
+- [x] Traitement incrémental : jeu ANSM, RCP et PDF de l'EMA ne sont retéléchargés que s'ils ont changé ;
+      `data/brut/` gardé dans le cache de GitHub Actions, avec ménage des anciennes versions
+- [x] GitHub Actions : tests à chaque envoi (`Tests`), Release `donnees-<date>` automatique, `docs/resultats.md`
+      et `exemples/` poussés à jour
+- [x] Alerte : un contrôle « erreur » qui échoue bloque la publication et fait échouer la tâche (e-mail de
+      GitHub) ; les avertissements sont écrits dans les notes de la Release
+- [ ] Vérifier le premier passage sur GitHub (jeu ANSM du 2 décembre 2026)
 
 ## Phase 6 : outil de recherche (1 à 2 semaines)
 
@@ -140,3 +146,6 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-12-06 | Claude lit les 200 RCP de l'échantillon ; les humains n'en annotent que 60 (dont 20 en commun), à l'aveugle | Trouve vite les erreurs probables ; la mesure humaine reste la seule citée et vérifie aussi la lecture de Claude, qui peut se tromper comme Excipedia |
 | 2026-12-08 | Comparaison par groupe : « contient » = directe, mélange, traces ou déclarée par la seule ANSM ; compositions incomplètes à part | Prudence : on n'affirme jamais qu'une version sans existe à tort |
 | 2026-12-08 | Pas de fichier `.duckdb` ; `comparaisons.parquet` ajouté sans monter `version_format` | Les Parquet lus par DuckDB suffisent ; un fichier de plus ne gêne pas un lecteur existant |
+| 2026-12-09 | Automatisation par GitHub Actions, pas par une planification Dagster | Une planification Dagster demande un ordinateur allumé en permanence ; Dagster reste le moteur, lancé dans la tâche |
+| 2026-12-09 | Vérification chaque lundi, publication seulement si le jeu ANSM est nouveau | L'ANSM publie environ une fois par mois ; le passage hebdomadaire garde aussi le cache en vie (effacé après 7 jours sans lecture) |
+| 2026-12-09 | Un contrôle « erreur » bloque la publication ; un « avertissement » la laisse passer en le signalant | Une baisse ou un écart avec l'ANSM peut être réel ; une incohérence des fichiers, jamais |

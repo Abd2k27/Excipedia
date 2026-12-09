@@ -1,0 +1,95 @@
+# Le passage du pipeline : chaque lundi, et à la main (onglet Actions → Données → Run workflow).
+#
+# L'ANSM publie un nouveau jeu environ une fois par mois. Chaque lundi on regarde la dernière version ; si une
+# Release donnees-<date> existe déjà, on s'arrête là. Sinon : passage complet (excipedia.automatisation), puis,
+# si aucun contrôle « erreur » n'échoue, nouvelle Release et mise à jour de docs/resultats.md et exemples/.
+#
+# data/brut/ (≈ 1,4 Go de RCP et de PDF) est gardé dans le cache de GitHub Actions : on ne retélécharge que ce
+# qui a changé. Le cache est lu chaque semaine, même sans rien à publier, car GitHub efface un cache non lu
+# pendant 7 jours. S'il est perdu, tout est retéléchargé poliment (1 requête par seconde, ≈ 3 à 4 h).
+#
+# Si la tâche échoue, GitHub prévient par e-mail ; rien n'est publié.
+name: Données
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"  # chaque lundi à 5 h UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write  # créer la Release et pousser docs/resultats.md et exemples/
+
+concurrency:
+  group: donnees
+  cancel-in-progress: false
+
+jobs:
+  donnees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .
+
+      - name: Restaurer data/brut
+        uses: actions/cache/restore@v4
+        with:
+          path: data/brut
+          key: brut-${{ github.run_id }}
+          restore-keys: brut-
+
+      - name: Nouveau jeu ANSM ?
+        id: version
+        run: |
+          jeu=$(python -m excipedia.automatisation version)
+          echo "jeu=$jeu" >> "$GITHUB_OUTPUT"
+          if gh release view "donnees-${jeu:0:10}" > /dev/null 2>&1; then
+            echo "nouveau=false" >> "$GITHUB_OUTPUT"
+            echo "Jeu ANSM \`$jeu\` déjà publié (Release donnees-${jeu:0:10}) : rien à faire." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "nouveau=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # publication_stable compare à la publication précédente : on lui donne le meta.json de la dernière Release.
+      - name: Récupérer la publication précédente
+        if: steps.version.outputs.nouveau == 'true'
+        run: gh release download --pattern meta.json --dir data/publication || echo "Aucune Release précédente"
+
+      - name: Passage complet
+        id: passage
+        if: steps.version.outputs.nouveau == 'true'
+        run: python -m excipedia.automatisation lancer --menage
+
+      # Même après un échec : ce qui a été téléchargé ne sera pas à refaire.
+      - name: Sauver data/brut
+        if: always() && steps.version.outputs.nouveau == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/brut
+          key: brut-${{ github.run_id }}
+
+      - name: Publier la Release
+        if: steps.passage.outputs.publiable == 'true'
+        run: |
+          gh release create "donnees-${{ steps.passage.outputs.date }}" data/publication/* \
+            --title "${{ steps.passage.outputs.titre }}" --notes-file data/notes-release.md
+
+      - name: Mettre à jour les résultats et l'échantillon
+        if: steps.passage.outputs.publiable == 'true'
+        run: |
+          python -m excipedia.exemples
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/resultats.md exemples
+          if ! git diff --cached --quiet; then
+            git commit -m "Met à jour les résultats et l'échantillon (jeu ANSM ${{ steps.passage.outputs.jeu }})"
+            git pull --rebase
+            git push
+          fi

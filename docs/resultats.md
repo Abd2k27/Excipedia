@@ -1,12 +1,12 @@
 # Résultats : changer de générique change-t-il les excipients ?
 
-*Page générée automatiquement par l'asset `resultats` (jeu ANSM `2026-12-02_49790f11`). Ne pas modifier à la main.*
+*Page générée automatiquement par l'asset `resultats` (jeu ANSM `2026-12-14_d58bb14b`). Ne pas modifier à la main.*
 
 ## Le résultat clé
 
-**Dans 644 groupes de génériques sur 1415 (46 %), changer de générique change l'exposition à au moins une des catégories suivies** : certains médicaments du groupe la contiennent, d'autres non.
+**Dans 645 groupes de génériques sur 1416 (46 %), changer de générique change l'exposition à au moins une des catégories suivies** : certains médicaments du groupe la contiennent, d'autres non.
 
-Dans 579 de ces groupes (41 % des 1415), au moins une version sans la catégorie n'est pas déclarée indisponible.
+Dans 579 de ces groupes (41 % des 1416), au moins une version sans la catégorie n'est pas déclarée indisponible.
 
 ## Par catégorie
 
@@ -19,12 +19,12 @@ Dans 579 de ces groupes (41 % des 1415), au moins une version sans la catégorie
 | Colorants azoïques | 142 | 131 | 92 % | 128 |
 | Soja | 119 | 102 | 86 % | 96 |
 | Gélatine | 228 | 83 | 36 % | 72 |
-| Alcool (éthanol) | 111 | 82 | 74 % | 81 |
+| Alcool (éthanol) | 112 | 83 | 74 % | 81 |
 | Saccharose (sucre) | 125 | 80 | 64 % | 80 |
 | Sorbitol | 90 | 70 | 78 % | 62 |
 | Aspartame | 67 | 47 | 70 % | 43 |
 | Blé (gluten) | 26 | 25 | 96 % | 24 |
-| Parabènes | 37 | 19 | 51 % | 18 |
+| Parabènes | 38 | 19 | 50 % | 18 |
 | Arachide | 2 | 2 | 100 % | 2 |
 
 ## Exemples
@@ -36,7 +36,7 @@ Dans 579 de ces groupes (41 % des 1415), au moins une version sans la catégorie
 
 ## Comment lire ces chiffres
 
-- Un groupe est comparé s'il a au moins deux médicaments dont la composition est connue (section 6.1 du RCP lue en entier, ANSM ou EMA) : 1415 groupes.
+- Un groupe est comparé s'il a au moins deux médicaments dont la composition est connue (section 6.1 du RCP lue en entier, ANSM ou EMA) : 1416 groupes.
 - « Contient » compte la présence directe, dans un mélange (lactose dans un pelliculage), à l'état de traces, et les catégories que seule l'ANSM déclare. On n'affirme donc jamais « sans » à tort ; l'erreur possible est dans l'autre sens.
 - On compare la présence, pas la quantité.
 - Ces chiffres informent ; ils ne remplacent ni le RCP officiel ni l'avis d'un pharmacien ou d'un médecin.

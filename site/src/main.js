@@ -15,6 +15,10 @@ async function main() {
   try {
     const { db, conn } = await initDuckDB()
 
+    // Dossier des données, relatif à l'adresse de publication (/Excipedia/ sur GitHub Pages).
+    // Adresse complète : DuckDB-WASM charge les fichiers depuis un worker.
+    const donnees = new URL(import.meta.env.BASE_URL + 'donnees/', location.href).href
+
     const files = [
       'medicaments.parquet',
       'presences.parquet',
@@ -27,7 +31,7 @@ async function main() {
     for (const file of files) {
       await db.registerFileURL(
         file,
-        `/donnees/${file}`,
+        donnees + file,
         duckdb.DuckDBDataProtocol.HTTP,
         false
       )
@@ -96,7 +100,7 @@ async function main() {
       incomplete_inconnue: 'Composition incomplète'
     }
 
-    const metaResponse = await fetch('/donnees/meta.json')
+    const metaResponse = await fetch(donnees + 'meta.json')
     const meta = await metaResponse.json()
 
     function normalizeText(text = '') {

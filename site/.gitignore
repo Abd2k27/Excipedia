@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Données du site : téléchargées depuis la dernière Release (npm run donnees, ou le workflow de déploiement)
+public/donnees/

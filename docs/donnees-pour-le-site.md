@@ -15,7 +15,7 @@ Parquet et un `meta.json`. Leurs noms et leurs colonnes ne changent pas sans que
 **Récupérer les données** sans lancer le pipeline :
 
 ```bash
-gh release download -R Abd2k27/Excipedia -D donnees   # la dernière Release
+gh release download -R Abd2k27/Excipedia -p '*' -D donnees   # la dernière Release
 ```
 
 Ou sans `gh`, fichier par fichier, toujours la dernière Release :
@@ -23,7 +23,12 @@ Ou sans `gh`, fichier par fichier, toujours la dernière Release :
 
 **Attention pour un site statique :** ces liens GitHub ne sont pas faits pour être lus directement par un
 navigateur (redirections, en-têtes CORS non garantis). Le site doit embarquer sa propre copie des fichiers
-(les copier dans `site/donnees/` au moment de construire le site), et non les lire chez GitHub.
+(les copier au moment de construire le site), et non les lire chez GitHub.
+
+**C'est ce que fait le site du dépôt** (`site/`) : le workflow `Deploy Excipedia` télécharge la dernière Release
+dans `site/public/donnees/` juste avant `npm run build`. Il tourne à chaque push sur `main` et après chaque
+passage du workflow `Données` : une nouvelle Release arrive donc en ligne toute seule. Ce dossier n'est pas
+versionné ; en local, le remplir une fois avec `npm run donnees` (dans `site/`, demande `gh`).
 
 **L'échantillon** contient le groupe de l'oméprazole 20 mg gélule (14), un groupe avec une composition venue de
 l'EMA (701), un avec un médicament incomplet (1246), un avec un médicament sans excipient (25) et les groupes
@@ -289,6 +294,7 @@ ORDER BY c.sans DESC;
 3. Si aucun contrôle de sévérité « erreur » n'échoue, il crée la Release, avec en notes le résultat clé et les
    contrôles en avertissement, puis pousse `docs/resultats.md` et `exemples/` à jour sur `main`. Sinon, la
    tâche échoue, rien n'est publié et GitHub prévient par e-mail.
+4. Une fois `Données` terminé, le workflow `Deploy Excipedia` reconstruit le site avec la dernière Release.
 
 Le résumé de chaque passage est dans l'onglet Actions du dépôt.
 

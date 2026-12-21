@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # Après chaque passage du workflow Données : une Release créée par le bot ne déclenche
+  # pas d'autre workflow (règle de GitHub), d'où ce déclencheur.
+  workflow_run:
+    workflows: [Données]
+    types: [completed]
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -33,6 +39,14 @@ jobs:
       - name: Install dependencies
         working-directory: site
         run: npm ci
+
+      - name: Dernières données (dernière Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf site/public/donnees
+          gh release download -R "${{ github.repository }}" -p "*" -D site/public/donnees
+          cat site/public/donnees/meta.json | head -4
 
       - name: Build
         working-directory: site

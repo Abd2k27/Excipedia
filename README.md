@@ -28,7 +28,7 @@ du dépôt, une par version du jeu ANSM : 8 fichiers Parquet (médicaments, grou
 trouvées, comparaisons par groupe…) et un `meta.json`.
 
 ```bash
-gh release download -R Abd2k27/Excipedia -D donnees   # la dernière Release
+gh release download -R Abd2k27/Excipedia -p '*' -D donnees   # la dernière Release
 ```
 
 Colonnes, pièges à connaître et requêtes DuckDB prêtes à l'emploi :

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "donnees": "rm -rf public/donnees && gh release download -R Abd2k27/Excipedia -p '*' -D public/donnees",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "donnees": "rm -rf public/donnees && gh release download -R Abd2k27/Excipedia -p '*' -D public/donnees",
+    "test": "node --test tests/*.test.js",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
@@ -17,6 +18,7 @@
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "apache-arrow": "^21.2.0"
   }
 }

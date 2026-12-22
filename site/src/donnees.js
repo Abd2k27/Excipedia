@@ -55,11 +55,6 @@ export async function chargerDonnees() {
     parCis.get(cis)?.presences.set(categorie, { presence, libelles })
   }
 
-  const nombres = new Map()
-  for (const { presences } of medicaments) {
-    for (const code of presences.keys()) nombres.set(code, (nombres.get(code) ?? 0) + 1)
-  }
-
   // Composition incomplète : la déclaration de l'ANSM est tout ce qu'on sait. On la garde, sinon un
   // médicament qui contient du lactose passerait pour simplement « inconnu ».
   for (const { cis, categorie, libelles } of await lire(`
@@ -69,6 +64,12 @@ export async function chargerDonnees() {
     GROUP BY ALL`)) {
     const { presences } = parCis.get(cis)
     if (!presences.has(categorie)) presences.set(categorie, { presence: 'ansm_seulement', libelles })
+  }
+
+  // Après les déclarations de l'ANSM : les totaux doivent être ceux des listes affichées.
+  const nombres = new Map()
+  for (const { presences } of medicaments) {
+    for (const code of presences.keys()) nombres.set(code, (nombres.get(code) ?? 0) + 1)
   }
 
   const [{ n: groupesVariables }] = await lire(
@@ -96,5 +97,23 @@ export async function chargerDonnees() {
     }
   }
 
-  return { meta, categories, medicaments, parCis, nombres, groupesVariables, groupesCompares, composition, groupesDe, groupe }
+  // Les noms relevés pour une catégorie, avec leur précision, et ce que deviennent les groupes de génériques.
+  async function excipient(code) {
+    const lignes = await lire(`
+      WITH noms AS (
+        SELECT cis, trim(unnest(string_split(libelles, ';'))) AS libelle
+        FROM presences WHERE categorie = ? AND preuve <> 'ansm'
+      ), precisions AS (
+        SELECT cis, lower(trim(libelle)) AS cle, min("precision") AS "precision" FROM excipients GROUP BY ALL
+      )
+      SELECT n.cis, n.libelle, p."precision"
+      FROM noms n LEFT JOIN precisions p ON p.cis = n.cis AND p.cle = lower(n.libelle)`, code)
+    const [{ groupes, avecChoix }] = await lire(`
+      SELECT count(*)::INTEGER AS groupes,
+        (count(*) FILTER (WHERE sans_disponibles > 0))::INTEGER AS "avecChoix"
+      FROM comparaisons WHERE categorie = ? AND avec > 0`, code)
+    return { lignes, groupes, groupesAvecChoix: avecChoix }
+  }
+
+  return { meta, categories, medicaments, parCis, nombres, groupesVariables, groupesCompares, composition, groupesDe, groupe, excipient }
 }

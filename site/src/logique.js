@@ -111,6 +111,32 @@ export function differences(a, b, categories) {
 // Même nom à la casse, aux accents et à la ponctuation près. Des noms différents peuvent être des synonymes.
 export const cleNom = (libelle) => normaliser(libelle).replace(/[^a-z0-9]+/g, ' ').trim()
 
+// Les noms sous lesquels un excipient apparaît, du plus fréquent au plus rare.
+// `lignes` : { cis, libelle, precision }, une par médicament et par nom ; un médicament compte une fois par nom.
+// La précision est gardée quand c'est elle qui justifie le classement : « lécithine (de soja) ».
+export function nomsFrequents(lignes, racines, { minimum = 3 } = {}) {
+  const cite = (texte) => racines.some((racine) => cleNom(texte).includes(racine))
+  const noms = new Map()
+
+  for (const { cis, libelle, precision } of lignes) {
+    const net = libelle.replace(/^[\s\-–−•*]+/, '').replace(/^(notamment )?(du |de la |de l['’])/i, '').trim()
+    // Plusieurs ingrédients restés sur une même ligne du RCP : ce n'est pas un nom.
+    if (/( et | - | – |, |enveloppe)/i.test(net)) continue
+    const complet = precision && !cite(net) && cite(precision) ? `${net} (${precision.trim().replace(/^de /, '')})` : net
+    const cle = cleNom(complet)
+    if (!cle) continue
+    const entree = noms.get(cle) ?? { cis: new Set(), ecritures: new Map() }
+    entree.cis.add(cis)
+    entree.ecritures.set(complet, (entree.ecritures.get(complet) ?? 0) + 1)
+    noms.set(cle, entree)
+  }
+
+  return [...noms.values()]
+    .filter((e) => e.cis.size >= minimum)
+    .map((e) => ({ n: e.cis.size, nom: [...e.ecritures].sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'))
+}
+
 // Tous les mots doivent être trouvés ; les noms qui commencent par la recherche passent devant
 // (« omeprazole » donne OMEPRAZOLE avant ESOMEPRAZOLE).
 export function rechercher(medicaments, saisie) {

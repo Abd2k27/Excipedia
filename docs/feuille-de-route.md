@@ -124,7 +124,7 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 - [x] Refonte : liste « Mes excipients à éviter », tableau de comparaison, illustrations
 - [x] Comparer deux médicaments côte à côte : écarts sur les 12 excipients suivis seulement, car les fabricants
       nomment un même ingrédient de plusieurs façons
-- [ ] Une page par excipient
+- [x] Une page par excipient : pourquoi il est suivi, ses noms courants, les médicaments qui en contiennent
 
 ## Phase 7 : validation et diffusion (≈ 2 semaines)
 

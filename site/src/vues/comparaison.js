@@ -1,7 +1,7 @@
 import { dessin, mascotte } from '../illustrations.js'
 import { TEXTE_PRESENCE, comparer, compositionConnue, echapper, enumerer, nom, pluriel } from '../logique.js'
 import { profil } from '../profil.js'
-import { DISPONIBILITE, introuvable, lienFace, lienFiche, page } from './gabarit.js'
+import { DISPONIBILITE, introuvable, lienExcipient, lienFace, lienFiche, page } from './gabarit.js'
 
 let masquerIndisponibles = true
 
@@ -84,7 +84,7 @@ function tableau(membres, colonnes, evites, versFace) {
       <table class="comparaison">
         <thead><tr>
           <th scope="col">Médicament</th><th scope="col">Disponibilité</th>
-          ${colonnes.map((c) => `<th scope="col">${dessin(c.code, 34)}${echapper(c.libelle)}</th>`).join('')}
+          ${colonnes.map((c) => `<th scope="col"><a href="${lienExcipient(c.code)}" data-lien>${dessin(c.code, 34)}${echapper(c.libelle)}</a></th>`).join('')}
         </tr></thead>
         <tbody>
           ${membres.map((m) => `

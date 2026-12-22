@@ -118,9 +118,11 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 
 ## Phase 6 : outil de recherche (1 à 2 semaines)
 
-- [ ] Choisir : Streamlit (Python, rapide) ou site statique avec DuckDB-WASM (sans serveur)
-- [ ] Recherche d'un médicament, filtres « sans… », lien vers le RCP officiel, avertissement
-- [ ] Mise en ligne
+- [x] Choisir : site statique avec DuckDB-WASM (sans serveur)
+- [x] Recherche d'un médicament, filtres « sans… », lien vers le RCP officiel, avertissement
+- [x] Mise en ligne : <https://abd2k27.github.io/Excipedia/>, données mises à jour toutes seules
+- [x] Refonte : liste « Mes excipients à éviter », tableau de comparaison, illustrations
+- [ ] Comparer deux médicaments côte à côte ; une page par excipient
 
 ## Phase 7 : validation et diffusion (≈ 2 semaines)
 
@@ -150,3 +152,5 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 | 2026-12-09 | Automatisation par GitHub Actions, pas par une planification Dagster | Une planification Dagster demande un ordinateur allumé en permanence ; Dagster reste le moteur, lancé dans la tâche |
 | 2026-12-09 | Vérification chaque lundi, publication seulement si le jeu ANSM est nouveau | L'ANSM publie environ une fois par mois ; le passage hebdomadaire garde aussi le cache en vie (effacé après 7 jours sans lecture) |
 | 2026-12-09 | Un contrôle « erreur » bloque la publication ; un « avertissement » la laisse passer en le signalant | Une baisse ou un écart avec l'ANSM peut être réel ; une incohérence des fichiers, jamais |
+| 2026-12-22 | Sur le site, « non trouvé » reste neutre (ni coche verte, ni mascotte souriante) | Ce n'est pas une garantie d'absence ; un signe positif se lirait « sans danger » |
+| 2026-12-22 | La liste des excipients à éviter reste dans le navigateur ; police hébergée avec le site | Donnée de santé : rien ne doit partir vers un serveur |

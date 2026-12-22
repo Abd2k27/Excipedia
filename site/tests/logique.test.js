@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cleNom, nomsFrequents, comparer, dateEnClair, differences, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
+import { chiffresCles, cleNom, forme, pourcent, nomsFrequents, comparer, dateEnClair, differences, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
 
 const med = (cis, denomination, codes = [], plus = {}) => ({
   cis,
@@ -74,6 +74,29 @@ test('noms d’un excipient : écritures réunies, précision utile, lignes mal 
     ...lignes('soja', ['1', '1', '1']),
   ], ['soja'])
   assert.deepEqual(r, [{ n: 4, nom: 'lécithine (soja)' }, { n: 3, nom: 'huile de soja' }])
+})
+
+test('forme lue dans le nom, sans trancher les cas ambigus', () => {
+  assert.equal(forme('MOPRAL 20 mg, gélule gastro-résistante'), 'gelule')
+  assert.equal(forme('X 10 mg, comprimé pour suspension buvable'), 'comprime')
+  assert.equal(forme('X, solution injectable pour perfusion'), 'injectable')
+  assert.equal(forme('X, comprimé et gélule'), null)
+  assert.equal(forme('X, crème'), null)
+})
+
+test('chiffres clés : compositions incomplètes exclues', () => {
+  const melange = { presences: new Map([['soja', { presence: 'melange' }]]) }
+  const r = chiffresCles([
+    med('1', 'A, comprimé', ['lactose', 'soja']),
+    med('2', 'B, gélule', [], melange),
+    med('3', 'C, comprimé'),
+    med('4', 'D, comprimé', ['lactose'], { source_composition: 'incomplete' }),
+  ], [{ code: 'lactose' }, { code: 'soja' }], { minimum: 2 })
+  assert.deepEqual([r.connus, r.avecSuivi], [3, 2])
+  assert.deepEqual(r.parCategorie.map((l) => [l.categorie.code, l.n]), [['soja', 2], ['lactose', 1]])
+  assert.deepEqual(r.caches.map((l) => [l.categorie.code, l.part]), [['soja', 0.5]])
+  assert.deepEqual(r.parForme.map((f) => [f.forme, f.n, f.parts.lactose]), [['comprime', 2, 0.5], ['gelule', 1, 0]])
+  assert.deepEqual([pourcent(0), pourcent(0.004), pourcent(0.456)], ['0 %', '< 1 %', '46 %'])
 })
 
 test('recherche : accents ignorés, début du nom en premier', () => {

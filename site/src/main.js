@@ -7,6 +7,7 @@ import { profil } from './profil.js'
 import { activerAccueil, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
 import { activerComparaison, vueComparaison } from './vues/comparaison.js'
+import { activerExcipient, vueExcipient } from './vues/excipient.js'
 import { activerFace, vueFace } from './vues/face.js'
 import { vueFiche } from './vues/fiche.js'
 import { creerFenetreProfil, message } from './vues/gabarit.js'
@@ -29,10 +30,12 @@ async function demarrer() {
     const cis = adresse.get('med')
     const code = adresse.get('compare')
     const autre = adresse.get('avec')
-    const accueil = !adresse.has('about') && !cis
+    const excipient = adresse.get('excipient')
+    const accueil = !adresse.has('about') && !cis && !excipient
 
     let vue
     if (adresse.has('about')) vue = { titre: 'À propos', html: vueAPropos(donnees) }
+    else if (excipient) vue = await vueExcipient(donnees, excipient)
     else if (cis && code && autre) vue = await vueFace(donnees, code, cis, autre)
     else if (cis && code) vue = await vueComparaison(donnees, code, cis)
     else if (cis) vue = await vueFiche(donnees, cis)
@@ -50,6 +53,7 @@ async function demarrer() {
     if (accueil) activerAccueil(app, donnees, nouvellePage)
     if (code) activerComparaison(app, () => afficher(false))
     if (autre) activerFace(app)
+    if (excipient) activerExcipient(app, donnees, excipient, nouvellePage)
     if (!nouvellePage && repere) app.querySelector(repere)?.focus({ preventScroll: true })
   }
 

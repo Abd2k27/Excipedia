@@ -5,7 +5,7 @@ import {
 } from '../logique.js'
 import { profil } from '../profil.js'
 import { lienRcp, partiesComposition } from './composition.js'
-import { DISPONIBILITE, introuvable, lienComparaison, lienFace, lienFiche, page } from './gabarit.js'
+import { DISPONIBILITE, introuvable, lienComparaison, lienExcipient, lienFace, lienFiche, page } from './gabarit.js'
 
 export async function vueFace(donnees, code, cis, autreCis) {
   const groupe = await donnees.groupe(code)
@@ -43,7 +43,7 @@ export async function vueFace(donnees, code, cis, autreCis) {
       ${ecarts.absents.length > 0 ? `
         <div class="absents">
           <strong>Non trouvés dans les deux :</strong>
-          ${ecarts.absents.map((c) => `<span class="absent-puce anime" title="${echapper(c.note)}">${dessin(c.code, 30)}${echapper(c.libelle)}</span>`).join('')}
+          ${ecarts.absents.map((c) => `<a class="absent-puce anime" href="${lienExcipient(c.code)}" data-lien title="${echapper(c.note)}">${dessin(c.code, 30)}${echapper(c.libelle)}</a>`).join('')}
         </div>` : ''}
     </section>
     <section class="creme">
@@ -123,7 +123,7 @@ function tableau(categories, a, b) {
       <tbody>
         ${categories.map((c) => `
           <tr>
-            <th scope="row"><span>${dessin(c.code, 40)}${echapper(c.libelle)}</span></th>
+            <th scope="row"><a href="${lienExcipient(c.code)}" data-lien>${dessin(c.code, 40)}${echapper(c.libelle)}</a></th>
             ${cellule(a, c)}${cellule(b, c)}
           </tr>`).join('')}
       </tbody>

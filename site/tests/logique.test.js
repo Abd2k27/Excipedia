@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cleNom, comparer, dateEnClair, differences, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
+import { cleNom, nomsFrequents, comparer, dateEnClair, differences, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
 
 const med = (cis, denomination, codes = [], plus = {}) => ({
   cis,
@@ -62,6 +62,18 @@ test('noms identiques : casse, accents et ponctuation ignorés, pas les synonyme
   assert.equal(cleNom('Gélatine'), cleNom('gelatine '))
   assert.equal(cleNom('silice colloïdale, anhydre'), cleNom('Silice colloïdale anhydre'))
   assert.notEqual(cleNom('phosphate disodique dihydraté'), cleNom('hydrogénophosphate de sodium dihydraté'))
+})
+
+test('noms d’un excipient : écritures réunies, précision utile, lignes mal découpées écartées', () => {
+  const lignes = (libelle, cis, precision = null) => cis.map((c) => ({ cis: c, libelle, precision }))
+  const r = nomsFrequents([
+    ...lignes('Lécithine', ['1', '2'], 'de soja'),
+    ...lignes('lécithine', ['2', '3', '4'], 'soja'),
+    ...lignes('− huile de soja', ['1', '2', '3'], 'raffinée'),
+    ...lignes('macrogol et soja', ['1', '2', '3']),
+    ...lignes('soja', ['1', '1', '1']),
+  ], ['soja'])
+  assert.deepEqual(r, [{ n: 4, nom: 'lécithine (soja)' }, { n: 3, nom: 'huile de soja' }])
 })
 
 test('recherche : accents ignorés, début du nom en premier', () => {

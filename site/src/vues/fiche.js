@@ -5,7 +5,7 @@ import {
 } from '../logique.js'
 import { profil } from '../profil.js'
 import { lienRcp, partiesComposition } from './composition.js'
-import { DISPONIBILITE, introuvable, lienComparaison, page } from './gabarit.js'
+import { DISPONIBILITE, introuvable, lienComparaison, lienExcipient, page } from './gabarit.js'
 
 export async function vueFiche(donnees, cis) {
   const medicament = donnees.parCis.get(cis)
@@ -120,13 +120,13 @@ function suivis({ categories }, medicament, connue) {
             return `
               <div class="tuile anime souleve ${profil.codes.has(c.code) ? 'evite' : ''}" title="${echapper(c.note)}">
                 <span class="tuile-dessin">${dessin(c.code, 46)}</span>
-                <span><strong>${echapper(c.libelle)}</strong><br>${TEXTE_PRESENCE[presence] ?? echapper(presence)}<br>${echapper(libelles)}</span>
+                <span><a href="${lienExcipient(c.code)}" data-lien><strong>${echapper(c.libelle)}</strong></a><br>${TEXTE_PRESENCE[presence] ?? echapper(presence)}<br>${echapper(libelles)}</span>
               </div>`
           }).join('')}
         </div>` : ''}
       <div class="absents">
         <strong>${connue ? 'Non trouvés :' : 'On ne sait pas pour :'}</strong>
-        ${absents.map((c) => `<span class="absent-puce anime" title="${echapper(c.note)}">${dessin(c.code, 30)}${echapper(c.libelle)}</span>`).join('')}
+        ${absents.map((c) => `<a class="absent-puce anime" href="${lienExcipient(c.code)}" data-lien title="${echapper(c.note)}">${dessin(c.code, 30)}${echapper(c.libelle)}</a>`).join('')}
       </div>
     </section>`
 }

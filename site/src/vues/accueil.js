@@ -1,7 +1,7 @@
 import { dessin, gelule } from '../illustrations.js'
 import { categoriesEvitees, echapper, enumerer, estCertaine, nom, nombre, pluriel, rechercher } from '../logique.js'
 import { profil } from '../profil.js'
-import { DISPONIBILITE, lienFiche, page } from './gabarit.js'
+import { DISPONIBILITE, lienExcipient, lienFiche, page } from './gabarit.js'
 
 const MOPRAL = '64103828' // le médicament dessiné sur l'accueil
 const EXEMPLES = ['MOPRAL 20 mg', 'Biogaran', 'Oméprazole']
@@ -63,12 +63,15 @@ export function vueAccueil(donnees) {
           ${classees.map(({ code, libelle, note }) => {
             const n = nombres.get(code) ?? 0
             return `
-              <button type="button" class="carte anime souleve" data-apparait data-categorie="${code}" aria-pressed="${profil.codes.has(code)}" title="${echapper(note)}">
+              <div class="carte-boite anime souleve" data-apparait>
+              <button type="button" class="carte" data-categorie="${code}" aria-pressed="${profil.codes.has(code)}" title="${echapper(note)}">
                 ${dessin(code, 64)}
                 <strong>${echapper(libelle)}</strong>
                 <span>${pluriel(n, 'médicament')}</span>
                 <span class="jauge"><span style="width: ${(n / maximum * 100).toFixed(1)}%"></span></span>
-              </button>`
+              </button>
+              <a href="${lienExcipient(code)}" data-lien aria-label="En savoir plus : ${echapper(libelle)}">En savoir plus</a>
+              </div>`
           }).join('')}
         </div>
       </div>

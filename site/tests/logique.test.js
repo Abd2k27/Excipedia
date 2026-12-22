@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { comparer, dateEnClair, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
+import { cleNom, comparer, dateEnClair, differences, echapper, enumerer, normaliser, parParties, rechercher } from '../src/logique.js'
 
 const med = (cis, denomination, codes = [], plus = {}) => ({
   cis,
@@ -40,6 +40,28 @@ test('indisponibles masqués, médicament consulté exclu, disponibles en premie
   ]
   assert.deepEqual(cis(comparer(membres, new Set(), { masquerIndisponibles: true, sauf: '4' }).sans), ['2', '1'])
   assert.equal(comparer(membres, new Set()).sans.length, 4)
+})
+
+test('côte à côte : en moins, en plus, communs, absents', () => {
+  const categories = ['lactose', 'soja', 'saccharose', 'ble'].map((code) => ({ code }))
+  const codes = (r) => Object.fromEntries(Object.entries(r).map(([cle, liste]) => [cle, liste.map((c) => c.code)]))
+  const a = med('1', 'A', ['lactose', 'soja'])
+  const b = med('2', 'B', ['soja', 'saccharose'])
+  assert.deepEqual(codes(differences(a, b, categories)),
+    { enMoins: ['lactose'], enPlus: ['saccharose'], communs: ['soja'], absents: ['ble'], incertains: [] })
+
+  // Composition incomplète : une absence n'est jamais une différence, d'un côté comme de l'autre.
+  const flou = med('3', 'C', ['soja'], { source_composition: 'incomplete' })
+  for (const r of [differences(a, flou, categories), differences(flou, a, categories)]) {
+    assert.deepEqual(codes(r),
+      { enMoins: [], enPlus: [], communs: ['soja'], absents: [], incertains: ['lactose', 'saccharose', 'ble'] })
+  }
+})
+
+test('noms identiques : casse, accents et ponctuation ignorés, pas les synonymes', () => {
+  assert.equal(cleNom('Gélatine'), cleNom('gelatine '))
+  assert.equal(cleNom('silice colloïdale, anhydre'), cleNom('Silice colloïdale anhydre'))
+  assert.notEqual(cleNom('phosphate disodique dihydraté'), cleNom('hydrogénophosphate de sodium dihydraté'))
 })
 
 test('recherche : accents ignorés, début du nom en premier', () => {

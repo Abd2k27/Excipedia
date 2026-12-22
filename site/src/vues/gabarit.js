@@ -12,6 +12,8 @@ export const DISPONIBILITE = {
 export const lienFiche = (cis) => `?med=${encodeURIComponent(cis)}`
 export const lienComparaison = (cis, code) => `${lienFiche(cis)}&compare=${encodeURIComponent(code)}`
 
+export const lienFace = (cis, code, autre) => `${lienComparaison(cis, code)}&avec=${encodeURIComponent(autre)}`
+
 // `bandeau` : le haut de la page, sur fond vert ; `corps` : la suite.
 export function page({ meta }, bandeau, corps) {
   return `

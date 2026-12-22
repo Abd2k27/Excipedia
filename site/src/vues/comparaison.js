@@ -1,7 +1,7 @@
 import { dessin, mascotte } from '../illustrations.js'
 import { TEXTE_PRESENCE, comparer, compositionConnue, echapper, enumerer, nom, pluriel } from '../logique.js'
 import { profil } from '../profil.js'
-import { DISPONIBILITE, introuvable, lienFiche, page } from './gabarit.js'
+import { DISPONIBILITE, introuvable, lienFace, lienFiche, page } from './gabarit.js'
 
 let masquerIndisponibles = true
 
@@ -16,6 +16,8 @@ export async function vueComparaison(donnees, code, cis) {
   const { sans, avec, inconnus } = comparer(groupe.membres, evites, { masquerIndisponibles, sauf: cis })
   const nomsEvites = colonnes.filter((c) => evites.has(c.code)).map(nom)
   const absents = donnees.categories.length - colonnes.length
+
+  const versFace = (autre) => lienFace(cis, code, autre.cis)
 
   let titreSans = nomsEvites.length > 0
     ? `${pluriel(sans.length, 'équivalent')} sans ${enumerer(nomsEvites, 'ni')}`
@@ -48,18 +50,18 @@ export async function vueComparaison(donnees, code, cis) {
     <section class="cadre bloc serre">
       <h2 aria-live="polite">${echapper(titreSans)}</h2>
       ${nomsEvites.length > 0 && sans.length > 0 ? '<p>« Sans » veut dire : non trouvé dans la composition officielle. Ce n’est pas une garantie.</p>' : ''}
-      ${sans.length > 0 ? tableau(sans, colonnes, evites) : ''}
+      ${sans.length > 0 ? tableau(sans, colonnes, evites, versFace) : ''}
       ${sans.length === 0 && nomsEvites.length > 0 ? `
         <div class="conseil">${mascotte('embetee', 84)}
           <p>${nomsEvites.length > 1 ? 'Retirez un excipient pour voir les compromis possibles, et parlez-en' : 'Parlez-en'} à votre pharmacien.</p>
         </div>` : ''}
       ${avec.length > 0 ? `
         <h2>${pluriel(avec.length, 'autre')} ${avec.length > 1 ? 'contiennent' : 'contient'} un excipient que vous évitez</h2>
-        ${tableau(avec, colonnes, evites)}` : ''}
+        ${tableau(avec, colonnes, evites, versFace)}` : ''}
       ${inconnus.length > 0 ? `
         <h2>${pluriel(inconnus.length, 'équivalent')} à la composition inconnue</h2>
         <p>Excipedia n’a pas pu lire leur liste d’excipients : consultez leur RCP.</p>
-        ${tableau(inconnus, colonnes, evites)}` : ''}
+        ${tableau(inconnus, colonnes, evites, versFace)}` : ''}
     </section>`)
 
   return { titre: `Équivalents de ${courant.denomination}`, html }
@@ -75,7 +77,8 @@ function phraseGroupe(groupe, presents, absents) {
     : 'Tous les excipients suivis s’y trouvent.')
 }
 
-function tableau(membres, colonnes, evites) {
+// `versFace` : adresse de la comparaison côte à côte, absente pour le médicament consulté.
+function tableau(membres, colonnes, evites, versFace) {
   return `
     <div class="defile">
       <table class="comparaison">
@@ -87,7 +90,8 @@ function tableau(membres, colonnes, evites) {
           ${membres.map((m) => `
             <tr>
               <th scope="row"><a href="${lienFiche(m.cis)}" data-lien>${echapper(m.denomination)}</a>
-                <span>${echapper(m.titulaire)}${m.role === 'REFERENCE' ? ', référence' : ''}</span></th>
+                <span>${echapper(m.titulaire)}${m.role === 'REFERENCE' ? ', référence' : ''}</span>
+                ${versFace ? `<a class="vers-face" href="${versFace(m)}" data-lien aria-label="Côte à côte avec ${echapper(m.denomination)}">Côte à côte</a>` : ''}</th>
               <td class="dispo">${DISPONIBILITE[m.disponibilite] ?? 'Non renseignée'}</td>
               ${colonnes.map((c) => cellule(m, c, evites)).join('')}
             </tr>`).join('')}

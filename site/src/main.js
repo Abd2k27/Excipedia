@@ -7,6 +7,7 @@ import { profil } from './profil.js'
 import { activerAccueil, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
 import { activerComparaison, vueComparaison } from './vues/comparaison.js'
+import { activerFace, vueFace } from './vues/face.js'
 import { vueFiche } from './vues/fiche.js'
 import { creerFenetreProfil, message } from './vues/gabarit.js'
 
@@ -27,10 +28,12 @@ async function demarrer() {
     const adresse = new URLSearchParams(location.search)
     const cis = adresse.get('med')
     const code = adresse.get('compare')
+    const autre = adresse.get('avec')
     const accueil = !adresse.has('about') && !cis
 
     let vue
     if (adresse.has('about')) vue = { titre: 'À propos', html: vueAPropos(donnees) }
+    else if (cis && code && autre) vue = await vueFace(donnees, code, cis, autre)
     else if (cis && code) vue = await vueComparaison(donnees, code, cis)
     else if (cis) vue = await vueFiche(donnees, cis)
     else vue = { titre: 'Comparateur d’excipients', html: vueAccueil(donnees) }
@@ -46,6 +49,7 @@ async function demarrer() {
     activerMouvements(app, nouvellePage)
     if (accueil) activerAccueil(app, donnees, nouvellePage)
     if (code) activerComparaison(app, () => afficher(false))
+    if (autre) activerFace(app)
     if (!nouvellePage && repere) app.querySelector(repere)?.focus({ preventScroll: true })
   }
 

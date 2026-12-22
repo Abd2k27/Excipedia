@@ -92,6 +92,25 @@ export function comparer(membres, evites, { masquerIndisponibles = false, sauf =
   return resultat
 }
 
+// Compare deux médicaments sur les catégories suivies, les seules aux noms vérifiés.
+// Une absence ne compte que si la composition est connue ; sinon la catégorie est « incertaine ».
+export function differences(a, b, categories) {
+  const resultat = { enMoins: [], enPlus: [], communs: [], absents: [], incertains: [] }
+  for (const categorie of categories) {
+    const dansA = a.presences.has(categorie.code)
+    const dansB = b.presences.has(categorie.code)
+    if (dansA && dansB) resultat.communs.push(categorie)
+    else if ((!dansA && !compositionConnue(a)) || (!dansB && !compositionConnue(b))) resultat.incertains.push(categorie)
+    else if (dansA) resultat.enMoins.push(categorie)
+    else if (dansB) resultat.enPlus.push(categorie)
+    else resultat.absents.push(categorie)
+  }
+  return resultat
+}
+
+// Même nom à la casse, aux accents et à la ponctuation près. Des noms différents peuvent être des synonymes.
+export const cleNom = (libelle) => normaliser(libelle).replace(/[^a-z0-9]+/g, ' ').trim()
+
 // Tous les mots doivent être trouvés ; les noms qui commencent par la recherche passent devant
 // (« omeprazole » donne OMEPRAZOLE avant ESOMEPRAZOLE).
 export function rechercher(medicaments, saisie) {

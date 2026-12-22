@@ -1,9 +1,10 @@
 import { dessin, mascotte } from '../illustrations.js'
 import {
   TEXTE_PRESENCE, categoriesEvitees, comparer, compositionConnue, dateEnClair, echapper, enumerer,
-  estCertaine, nom, nomAvecArticle, parParties, pluriel,
+  estCertaine, nom, nomAvecArticle, pluriel,
 } from '../logique.js'
 import { profil } from '../profil.js'
+import { lienRcp, partiesComposition } from './composition.js'
 import { DISPONIBILITE, introuvable, lienComparaison, page } from './gabarit.js'
 
 export async function vueFiche(donnees, cis) {
@@ -29,14 +30,10 @@ export async function vueFiche(donnees, cis) {
     </div>`, `
     ${reponse(donnees, medicament, groupes, connue)}
     ${suivis(donnees, medicament, connue)}
-    ${composition(medicament, excipients, connue)}`)
+    ${composition(medicament, excipients)}`)
 
   return { titre: medicament.denomination, html }
 }
-
-const lienRcp = (medicament, texte) => medicament.url_rcp && /^https?:/.test(medicament.url_rcp)
-  ? `<a class="lien-rcp" href="${echapper(medicament.url_rcp)}" target="_blank" rel="noopener noreferrer">${texte}</a>`
-  : ''
 
 // Le grand encadré : la réponse à « puis-je le prendre en évitant mes excipients ? », sans jamais dire « sans danger ».
 function reponse({ categories }, medicament, groupes, connue) {
@@ -134,21 +131,8 @@ function suivis({ categories }, medicament, connue) {
     </section>`
 }
 
-function composition(medicament, excipients, connue) {
-  // Les libellés à surligner : ceux qui justifient une catégorie évitée.
-  const surligner = new Set(categoriesEvitees(medicament.presences, profil.codes)
-    .flatMap((code) => (medicament.presences.get(code).libelles ?? '').split(';'))
-    .map((l) => l.trim().toLowerCase()))
-  const parties = parParties(excipients)
+function composition(medicament, excipients) {
   const date = dateEnClair(medicament.date_rcp)
-
-  let vide = ''
-  if (excipients.length === 0) {
-    vide = connue && medicament.sans_excipient
-      ? 'Le RCP indique que ce médicament ne contient aucun excipient.'
-      : 'La liste des excipients n’a pas pu être lue. Consultez le RCP officiel.'
-  }
-
   return `
     <section class="creme">
       <div class="cadre bloc">
@@ -156,32 +140,7 @@ function composition(medicament, excipients, connue) {
           <h2>Composition complète</h2>
           ${lienRcp(medicament, date ? `Lire le RCP officiel du ${date}` : 'Lire le RCP officiel')}
         </div>
-        ${vide ? `<p>${vide}</p>` : ''}
-        <div class="parties">
-          ${parties.map(({ titre, lignes }) => `
-            <div class="partie" data-apparait>
-              <h3>${echapper(titre || (parties.length > 1 ? 'Autres excipients' : 'Excipients'))}</h3>
-              <ul>${lignes.map((ligne, i) => ligneExcipient(ligne, lignes[i - 1], surligner)).join('')}</ul>
-            </div>`).join('')}
-        </div>
+        ${partiesComposition(medicament, excipients)}
       </div>
     </section>`
-}
-
-function ligneExcipient(ligne, precedente, surligner) {
-  const evite = surligner.has(ligne.libelle.trim().toLowerCase())
-  // Le mélange parent est presque toujours la ligne du dessus ; sinon, on le nomme.
-  const parentVisible = precedente && (precedente.libelle === ligne.contenu_dans || precedente.contenu_dans === ligne.contenu_dans)
-  const details = [
-    ligne.numero_e,
-    ligne.trace ? 'traces possibles' : '',
-    ligne.contenu_dans && !parentVisible ? `dans ${ligne.contenu_dans}` : '',
-    evite ? 'évité' : '',
-  ].filter(Boolean)
-
-  return `
-    <li class="${ligne.contenu_dans ? 'dans-melange' : ''} ${evite ? 'evite' : ''}">
-      <span>${echapper(ligne.libelle)}${ligne.precision ? ` (${echapper(ligne.precision)})` : ''}</span>
-      <span class="ligne-details">${echapper(details.join(', '))}</span>
-    </li>`
 }

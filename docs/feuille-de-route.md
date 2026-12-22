@@ -127,6 +127,7 @@ des médicaments à sa fermeture en janvier 2027. Encore marqué « travaux en c
 - [x] Une page par excipient : pourquoi il est suivi, ses noms courants, les médicaments qui en contiennent
 - [x] Page « Chiffres clés », recalculée à partir des données
 - [x] Gélule de l’accueil et mascotte en 3D (Three.js) ; le dessin reste affiché si la 3D n’est pas possible
+- [x] Page « À propos » : le pipeline Dagster animé, les sources et les outils
 
 ## Phase 7 : validation et diffusion (≈ 2 semaines)
 

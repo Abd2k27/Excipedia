@@ -9,6 +9,7 @@ import { activerAccueil, MOPRAL, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
 import { vueChiffres } from './vues/chiffres.js'
 import { activerComparaison, vueComparaison } from './vues/comparaison.js'
+import { activerPipeline } from './vues/pipeline.js'
 import { activerExcipient, vueExcipient } from './vues/excipient.js'
 import { activerFace, vueFace } from './vues/face.js'
 import { vueFiche } from './vues/fiche.js'
@@ -36,7 +37,7 @@ async function demarrer() {
     const accueil = !adresse.has('about') && !adresse.has('chiffres') && !cis && !excipient
 
     let vue
-    if (adresse.has('about')) vue = { titre: 'À propos', html: vueAPropos(donnees) }
+    if (adresse.has('about')) vue = { titre: 'À propos', html: await vueAPropos(donnees) }
     else if (adresse.has('chiffres')) vue = { titre: 'Chiffres clés', html: vueChiffres(donnees) }
     else if (excipient) vue = await vueExcipient(donnees, excipient)
     else if (cis && code && autre) vue = await vueFace(donnees, code, cis, autre)
@@ -55,6 +56,7 @@ async function demarrer() {
     activerMouvements(app, nouvellePage)
     activerRelief(app, { codes: donnees.parCis.get(MOPRAL)?.presences ?? new Map() })
     if (accueil) activerAccueil(app, donnees, nouvellePage)
+    if (adresse.has('about')) activerPipeline(app)
     if (code) activerComparaison(app, () => afficher(false))
     if (autre) activerFace(app)
     if (excipient) activerExcipient(app, donnees, excipient, nouvellePage)

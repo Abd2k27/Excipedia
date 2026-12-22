@@ -4,7 +4,8 @@ import './style.css'
 import { chargerDonnees } from './donnees.js'
 import { activerMouvements } from './mouvements.js'
 import { profil } from './profil.js'
-import { activerAccueil, vueAccueil } from './vues/accueil.js'
+import { activerRelief } from './relief/index.js'
+import { activerAccueil, MOPRAL, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
 import { vueChiffres } from './vues/chiffres.js'
 import { activerComparaison, vueComparaison } from './vues/comparaison.js'
@@ -52,6 +53,7 @@ async function demarrer() {
     app.innerHTML = vue.html
 
     activerMouvements(app, nouvellePage)
+    activerRelief(app, { codes: donnees.parCis.get(MOPRAL)?.presences ?? new Map() })
     if (accueil) activerAccueil(app, donnees, nouvellePage)
     if (code) activerComparaison(app, () => afficher(false))
     if (autre) activerFace(app)

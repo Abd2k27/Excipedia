@@ -3,7 +3,7 @@ import { categoriesEvitees, echapper, enumerer, estCertaine, nom, nombre, plurie
 import { profil } from '../profil.js'
 import { DISPONIBILITE, lienExcipient, lienFiche, page } from './gabarit.js'
 
-const MOPRAL = '64103828' // le médicament dessiné sur l'accueil
+export const MOPRAL = '64103828' // le médicament dessiné sur l'accueil
 const EXEMPLES = ['MOPRAL 20 mg', 'Biogaran', 'Oméprazole']
 const MAX_RESULTATS = 12
 

@@ -47,7 +47,7 @@ export async function vueComparaison(donnees, code, cis) {
     </section>
     <section class="cadre bloc serre">
       <h2 aria-live="polite">${echapper(titreSans)}</h2>
-      ${nomsEvites.length > 0 && sans.length > 0 ? '<p>« Sans » veut dire : non trouvé dans la composition officielle. Ce n’est pas une garantie.</p>' : ''}
+      ${nomsEvites.length > 0 && sans.length > 0 ? '<p>« Sans » veut dire : non trouvé dans la composition officielle. Ce n’est pas une garantie.</p>' : ''}
       ${sans.length > 0 ? tableau(sans, colonnes, evites) : ''}
       ${sans.length === 0 && nomsEvites.length > 0 ? `
         <div class="conseil">${mascotte('embetee', 84)}

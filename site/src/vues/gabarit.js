@@ -38,7 +38,7 @@ export function page({ meta }, bandeau, corps) {
       </nav>
       <div class="cadre pied">
         <p>Excipedia informe ; il ne remplace ni le RCP officiel ni l’avis d’un pharmacien ou d’un médecin.
-          « Non trouvé » ne veut pas dire « garanti sans ».</p>
+          « Non trouvé » ne veut pas dire « garanti sans ».</p>
         <p>Données ANSM du ${dateEnClair(meta.date_jeu_ansm)}<br>Sources : ANSM et EMA</p>
       </div>
     </footer>`

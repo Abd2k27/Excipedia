@@ -14,7 +14,9 @@
   --gris: #e4e8e2;
   --trait: #dde4de;
   --titre: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  font-family: var(--titre);
+  /* Avenir Next est une police Apple payante : on ne l'héberge pas. Ailleurs, Nunito Sans, libre, la remplace. */
+  --courant: 'Avenir Next', 'Nunito Sans Variable', system-ui, sans-serif;
+  font-family: var(--courant);
   font-size: 16px;
   line-height: 1.6;
   color: var(--texte);
@@ -98,7 +100,7 @@ a:hover { text-decoration-thickness: 2px; }
 .mascotte-pied { position: absolute; left: 50%; top: -84px; translate: -50% 0; }
 .mascotte-pied svg { display: block; }
 .liens-pied { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; }
-.liens-pied a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--titre); font-size: 1.2rem; text-decoration: none; }
+.liens-pied a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.2rem; text-decoration: none; }
 .liens-pied a:hover { text-decoration: underline; }
 .pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 56px; padding-block: 32px 44px; }
 .pied p:first-child { flex: 1 1 380px; max-width: 640px; }
@@ -139,19 +141,19 @@ mark { position: relative; padding: 0 .12em; color: inherit; background: linear-
 .resultats a { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 18px; border-radius: 16px; color: var(--texte); text-decoration: none; }
 .resultats a:hover, .resultats a:focus-visible { background: var(--citron-pale); outline-offset: -3px; }
 .accueil-dessin { width: min(100%, 720px); margin-top: -12px; color: var(--sapin); }
-.gelule { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--titre); }
+.gelule { display: block; width: 100%; height: auto; overflow: visible; }
 .ruban { overflow: hidden; background: var(--sapin); color: #fff; }
 .ruban-piste { display: flex; width: max-content; animation: ruban 48s linear infinite; }
-.ruban span { display: flex; align-items: center; gap: 12px; padding: 16px 28px; font-family: var(--titre); font-size: 1.25rem; white-space: nowrap; }
+.ruban span { display: flex; align-items: center; gap: 12px; padding: 16px 28px; font-size: 1.25rem; white-space: nowrap; }
 .ruban:hover .ruban-piste { animation-play-state: paused; }
 .constat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px 64px; align-items: end; padding-block: clamp(64px, 8vw, 112px); }
 .constat > p { font-size: 1.1rem; max-width: 520px; }
 .chiffres { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 28px; margin-top: 36px; }
 .chiffres > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-left: 22px; border-left: 1.5px solid var(--menthe); }
-.chiffres dd { font-family: var(--titre); font-size: 3.2rem; font-weight: 500; line-height: 1.15; color: var(--sapin); font-variant-numeric: tabular-nums; }
+.chiffres dd { font-size: 3.2rem; font-weight: 500; line-height: 1.15; color: var(--sapin); font-variant-numeric: tabular-nums; }
 .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 16px; }
 .carte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 22px; border: 1.5px solid var(--trait); border-radius: 22px; background: #fff; text-align: left; }
-.carte strong { margin-top: 12px; font-family: var(--titre); font-size: 1.35rem; font-weight: 500; line-height: 1.25; }
+.carte strong { margin-top: 12px; font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
 .jauge { width: 100%; height: 8px; margin-top: 12px; border-radius: 9px; background: var(--gris); overflow: hidden; }
 .jauge span { display: block; height: 100%; min-width: 4px; border-radius: 9px; background: var(--sapin); }
 .carte[aria-pressed='true'] { border-color: var(--orange); background: var(--orange-pale); }
@@ -172,7 +174,7 @@ mark { position: relative; padding: 0 .12em; color: inherit; background: linear-
 .lien-rcp { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr)); gap: 14px; }
 .tuile { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 22px; background: var(--gris); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }
-.tuile strong { font-family: var(--titre); font-size: 1.2rem; font-weight: 500; }
+.tuile strong { font-size: 1.2rem; font-weight: 600; }
 .tuile.evite { background: var(--orange); color: #fff; }
 .tuile.evite strong { color: #fff; }
 .tuile-dessin { flex: none; padding: 9px; border-radius: 16px; background: #fff; }

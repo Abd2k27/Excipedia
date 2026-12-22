@@ -10,9 +10,9 @@ const MAX_RESULTATS = 12
 const LEGENDE = [
   ['present', 'Contient', 'Cité dans la composition officielle. En orange si vous l’évitez, en gris sinon.'],
   ['present', 'Dans un mélange', 'Caché dans une encre, un pelliculage ou un arôme. Compte comme présent.'],
-  ['present', 'Trace possible', 'Le RCP dit « peut contenir des traces de ». Compte comme présent.'],
+  ['present', 'Trace possible', 'Le RCP dit « peut contenir des traces de ». Compte comme présent.'],
   ['absent', 'Non trouvé', 'Absent de la composition lue. Ce n’est pas une garantie.'],
-  ['inconnu', 'Inconnu', 'Composition incomplète : il faut lire le RCP.'],
+  ['inconnu', 'Inconnu', 'Composition incomplète : il faut lire le RCP.'],
 ]
 
 export function vueAccueil(donnees) {

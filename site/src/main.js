@@ -1,4 +1,5 @@
 import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource-variable/nunito-sans/wght.css'
 import './style.css'
 import { chargerDonnees } from './donnees.js'
 import { activerMouvements } from './mouvements.js'

@@ -38,7 +38,7 @@ const lienRcp = (medicament, texte) => medicament.url_rcp && /^https?:/.test(med
   ? `<a class="lien-rcp" href="${echapper(medicament.url_rcp)}" target="_blank" rel="noopener noreferrer">${texte}</a>`
   : ''
 
-// Le bandeau jaune : la réponse à « puis-je le prendre en évitant mes excipients ? », sans jamais dire « sans danger ».
+// Le grand encadré : la réponse à « puis-je le prendre en évitant mes excipients ? », sans jamais dire « sans danger ».
 function reponse({ categories }, medicament, groupes, connue) {
   const evites = profil.codes
   const trouves = categories.filter((c) => categoriesEvitees(medicament.presences, evites).includes(c.code))
@@ -80,12 +80,12 @@ function reponse({ categories }, medicament, groupes, connue) {
   }
 
   return `
-    <section class="jaune">
-      <div class="cadre reponse">
+    <section class="cadre">
+      <div class="reponse ${trouves.length > 0 ? 'alerte' : ''}" data-apparait>
         ${humeur ? mascotte(humeur, 104) : ''}
         <div class="reponse-texte"><h2>${titre}</h2>${texte ? `<p>${texte}</p>` : ''}</div>
         <div class="reponse-actions">
-          ${evites.size === 0 ? '<button type="button" class="bouton sombre souleve" data-ouvrir-profil>Choisir mes excipients</button>' : ''}
+          ${evites.size === 0 ? '<button type="button" class="bouton" data-ouvrir-profil>Choisir mes excipients</button>' : ''}
           ${groupes.map((g) => boutonGroupe(medicament, g, evites, groupes.length > 1)).join('')}
           ${!connue ? lienRcp(medicament, 'Lire le RCP officiel') : ''}
         </div>
@@ -104,7 +104,7 @@ function boutonGroupe(medicament, groupe, evites, plusieurs) {
 
   return `
     <div class="vers-groupe">
-      <a class="bouton sombre souleve" href="${lienComparaison(medicament.cis, groupe.code_groupe)}" data-lien>${texte}</a>
+      <a class="bouton" href="${lienComparaison(medicament.cis, groupe.code_groupe)}" data-lien>${texte}</a>
       ${plusieurs ? `<small>${echapper(groupe.libelle)}</small>` : ''}
     </div>`
 }
@@ -114,14 +114,14 @@ function suivis({ categories }, medicament, connue) {
   const absents = categories.filter((c) => !medicament.presences.has(c.code))
 
   return `
-    <section class="cadre bloc">
+    <section class="cadre bloc" data-apparait>
       <h2>Les ${categories.length} excipients suivis</h2>
       ${presents.length > 0 ? `
         <div class="tuiles">
           ${presents.map((c) => {
             const { presence, libelles } = medicament.presences.get(c.code)
             return `
-              <div class="tuile anime ${profil.codes.has(c.code) ? 'evite' : ''}" title="${echapper(c.note)}">
+              <div class="tuile anime souleve ${profil.codes.has(c.code) ? 'evite' : ''}" title="${echapper(c.note)}">
                 <span class="tuile-dessin">${dessin(c.code, 46)}</span>
                 <span><strong>${echapper(c.libelle)}</strong><br>${TEXTE_PRESENCE[presence] ?? echapper(presence)}<br>${echapper(libelles)}</span>
               </div>`
@@ -150,7 +150,7 @@ function composition(medicament, excipients, connue) {
   }
 
   return `
-    <section class="clair">
+    <section class="creme">
       <div class="cadre bloc">
         <div class="titre-et-lien">
           <h2>Composition complète</h2>
@@ -159,7 +159,7 @@ function composition(medicament, excipients, connue) {
         ${vide ? `<p>${vide}</p>` : ''}
         <div class="parties">
           ${parties.map(({ titre, lignes }) => `
-            <div class="partie">
+            <div class="partie" data-apparait>
               <h3>${echapper(titre || (parties.length > 1 ? 'Autres excipients' : 'Excipients'))}</h3>
               <ul>${lignes.map((ligne, i) => ligneExcipient(ligne, lignes[i - 1], surligner)).join('')}</ul>
             </div>`).join('')}

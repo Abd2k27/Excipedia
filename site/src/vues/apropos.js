@@ -14,12 +14,12 @@ export function vueAPropos(donnees) {
       <h2>Comment les excipients sont-ils trouvés ?</h2>
       <ol>
         <li>Le RCP officiel du médicament est récupéré.</li>
-        <li>La section 6.1 « Liste des excipients » est lue, puis découpée excipient par excipient.</li>
+        <li>La section 6.1 « Liste des excipients » est lue, puis découpée excipient par excipient.</li>
         <li>Chaque excipient est rattaché, s’il y a lieu, à l’une des ${donnees.categories.length} catégories suivies.</li>
         <li>Le résultat est comparé aux excipients à effet notoire déclarés par l’ANSM.</li>
         <li>Les médicaments d’un même groupe générique sont comparés entre eux.</li>
       </ol>
-      <h2>Que veut dire « non trouvé » ?</h2>
+      <h2>Que veut dire « non trouvé » ?</h2>
       <p>L’excipient n’a pas été trouvé dans les documents officiels lus. Ce n’est jamais une garantie d’absence.
         En cas d’allergie, d’intolérance ou de doute, le RCP officiel et l’avis d’un professionnel de santé restent
         les références.</p>

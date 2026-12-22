@@ -15,22 +15,30 @@ export const lienComparaison = (cis, code) => `${lienFiche(cis)}&compare=${encod
 // `bandeau` : le haut de la page, sur fond vert ; `corps` : la suite.
 export function page({ meta }, bandeau, corps) {
   return `
-    <header class="bandeau">
+    <div class="barre-fixe">
       <div class="cadre barre">
-        <a class="marque" href="./" data-lien>Excipedia</a>
-        <nav class="menu" aria-label="Navigation principale">
+        <a class="marque" href="./" data-lien>${mascotte('contente', 38)}Excipedia</a>
+        <nav class="menu verre" aria-label="Navigation principale">
+          <a href="./" data-lien>Accueil</a>
           <a href="./#excipients" data-lien>Excipients</a>
           <a href="?about=1" data-lien>À propos</a>
-          <button type="button" class="bouton-profil souleve" data-ouvrir-profil>Mes excipients à éviter : ${profil.codes.size}</button>
         </nav>
+        <button type="button" class="bouton-profil" data-ouvrir-profil><span class="long">Mes excipients à éviter</span><span class="court">À éviter</span><span class="compte">${profil.codes.size}</span></button>
       </div>
-      ${bandeau}
-    </header>
+    </div>
+    <header class="brume haut-de-page">${bandeau}</header>
     <main>${corps}</main>
-    <footer class="bandeau">
+    <footer class="pied-de-page">
+      <div class="mascotte-pied">${mascotte('contente', 120)}</div>
+      <nav class="cadre liens-pied" aria-label="Pied de page">
+        <a href="./" data-lien>Accueil</a>
+        <a href="./#excipients" data-lien>Excipients</a>
+        <a href="?about=1" data-lien>À propos</a>
+        <a href="https://github.com/Abd2k27/Excipedia" target="_blank" rel="noopener noreferrer">Code et données</a>
+      </nav>
       <div class="cadre pied">
         <p>Excipedia informe ; il ne remplace ni le RCP officiel ni l’avis d’un pharmacien ou d’un médecin.
-          « Non trouvé » ne veut pas dire « garanti sans ».</p>
+          « Non trouvé » ne veut pas dire « garanti sans ».</p>
         <p>Données ANSM du ${dateEnClair(meta.date_jeu_ansm)}<br>Sources : ANSM et EMA</p>
       </div>
     </footer>`
@@ -47,7 +55,7 @@ export function introuvable(donnees) {
 
 export function message(titre, texte, humeur) {
   return `
-    <div class="bandeau message">
+    <div class="brume message">
       ${mascotte(humeur, 120)}
       <h1>${echapper(titre)}</h1>
       <p>${echapper(texte)}</p>

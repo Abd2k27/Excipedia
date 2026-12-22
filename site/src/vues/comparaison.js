@@ -32,22 +32,22 @@ export async function vueComparaison(donnees, code, cis) {
         <div class="filtres" role="group" aria-label="Excipients à éviter">
           <strong>J’évite</strong>
           ${colonnes.map((c) => `
-            <button type="button" class="filtre souleve anime" data-categorie="${c.code}" aria-pressed="${evites.has(c.code)}" title="${echapper(c.note)}">
+            <button type="button" class="filtre anime" data-categorie="${c.code}" aria-pressed="${evites.has(c.code)}" title="${echapper(c.note)}">
               ${dessin(c.code, 32)}${echapper(c.libelle)}
             </button>`).join('')}
         </div>` : ''}
       <label class="case"><input type="checkbox" id="masquer" ${masquerIndisponibles ? 'checked' : ''}>Masquer les médicaments indisponibles</label>
       <p>${phraseGroupe(groupe, colonnes.length, absents)}</p>
     </div>`, `
-    <section class="clair">
-      <div class="cadre bloc serre">
+    <section class="cadre">
+      <div class="votre-medicament" data-apparait>
         <h2 class="petit">Votre médicament</h2>
         ${tableau([courant], colonnes, evites)}
       </div>
     </section>
     <section class="cadre bloc serre">
       <h2 aria-live="polite">${echapper(titreSans)}</h2>
-      ${nomsEvites.length > 0 && sans.length > 0 ? '<p>« Sans » veut dire : non trouvé dans la composition officielle. Ce n’est pas une garantie.</p>' : ''}
+      ${nomsEvites.length > 0 && sans.length > 0 ? '<p>« Sans » veut dire : non trouvé dans la composition officielle. Ce n’est pas une garantie.</p>' : ''}
       ${sans.length > 0 ? tableau(sans, colonnes, evites) : ''}
       ${sans.length === 0 && nomsEvites.length > 0 ? `
         <div class="conseil">${mascotte('embetee', 84)}

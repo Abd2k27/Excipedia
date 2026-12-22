@@ -1,6 +1,8 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource-variable/nunito-sans/wght.css'
 import './style.css'
 import { chargerDonnees } from './donnees.js'
+import { activerMouvements } from './mouvements.js'
 import { profil } from './profil.js'
 import { activerAccueil, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
@@ -41,6 +43,7 @@ async function demarrer() {
     app.classList.toggle('calme', !nouvellePage)
     app.innerHTML = vue.html
 
+    activerMouvements(app, nouvellePage)
     if (accueil) activerAccueil(app, donnees, nouvellePage)
     if (code) activerComparaison(app, () => afficher(false))
     if (!nouvellePage && repere) app.querySelector(repere)?.focus({ preventScroll: true })

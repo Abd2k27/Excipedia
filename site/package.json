@@ -20,6 +20,7 @@
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/nunito-sans": "^5.3.1",
-    "apache-arrow": "^21.2.0"
+    "apache-arrow": "^21.2.0",
+    "three": "^0.188.0"
   }
 }

@@ -6,6 +6,7 @@ import { activerMouvements } from './mouvements.js'
 import { profil } from './profil.js'
 import { activerAccueil, vueAccueil } from './vues/accueil.js'
 import { vueAPropos } from './vues/apropos.js'
+import { vueChiffres } from './vues/chiffres.js'
 import { activerComparaison, vueComparaison } from './vues/comparaison.js'
 import { activerExcipient, vueExcipient } from './vues/excipient.js'
 import { activerFace, vueFace } from './vues/face.js'
@@ -31,10 +32,11 @@ async function demarrer() {
     const code = adresse.get('compare')
     const autre = adresse.get('avec')
     const excipient = adresse.get('excipient')
-    const accueil = !adresse.has('about') && !cis && !excipient
+    const accueil = !adresse.has('about') && !adresse.has('chiffres') && !cis && !excipient
 
     let vue
     if (adresse.has('about')) vue = { titre: 'À propos', html: vueAPropos(donnees) }
+    else if (adresse.has('chiffres')) vue = { titre: 'Chiffres clés', html: vueChiffres(donnees) }
     else if (excipient) vue = await vueExcipient(donnees, excipient)
     else if (cis && code && autre) vue = await vueFace(donnees, code, cis, autre)
     else if (cis && code) vue = await vueComparaison(donnees, code, cis)

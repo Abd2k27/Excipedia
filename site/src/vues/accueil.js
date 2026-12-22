@@ -51,6 +51,7 @@ export function vueAccueil(donnees) {
           [categories.length, 'excipients suivis'],
         ].map(([n, texte]) => `<div data-apparait><dt>${texte}</dt><dd data-compteur="${n}">${nombre(n)}</dd></div>`).join('')}
       </dl>
+      <a class="lien-suite" href="?chiffres=1" data-lien>Voir tous les chiffres clés</a>
     </section>
     <section id="excipients" class="creme">
       <div class="cadre bloc">

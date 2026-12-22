@@ -137,6 +137,54 @@ export function nomsFrequents(lignes, racines, { minimum = 3 } = {}) {
     .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'))
 }
 
+export function pourcent(part) {
+  if (part === 0) return '0 %'
+  return part < 0.01 ? '< 1 %' : `${Math.round(part * 100)} %`
+}
+
+export const FORMES = {
+  comprime: { libelle: 'Comprimés', motif: /comprim/ },
+  gelule: { libelle: 'Gélules', motif: /gelule/ },
+  buvable: { libelle: 'Formes buvables', motif: /buvable|sirop/ },
+  injectable: { libelle: 'Injectables', motif: /injectable|perfusion/ },
+}
+
+// La forme est lue dans le nom, faute de mieux. Deux formes dans le même nom : on ne tranche pas,
+// sauf « comprimé pour suspension buvable », qui reste un comprimé.
+export function forme(denomination) {
+  const texte = normaliser(denomination)
+  const trouvees = Object.keys(FORMES).filter((f) => FORMES[f].motif.test(texte))
+  if (trouvees.length === 2 && trouvees[0] === 'comprime' && trouvees[1] === 'buvable') return 'comprime'
+  return trouvees.length === 1 ? trouvees[0] : null
+}
+
+// Les parts de la page « Chiffres clés », sur les seuls médicaments à la composition connue.
+// `minimum` : en dessous, un pourcentage de présences cachées ne voudrait pas dire grand-chose.
+export function chiffresCles(medicaments, categories, { minimum = 100 } = {}) {
+  const connus = medicaments.filter(compositionConnue)
+  const avec = (liste, code) => liste.filter((m) => m.presences.has(code))
+  const parPart = (a, b) => b.part - a.part
+
+  return {
+    connus: connus.length,
+    avecSuivi: connus.filter((m) => m.presences.size > 0).length,
+    parCategorie: categories.map((categorie) => {
+      const n = avec(connus, categorie.code).length
+      return { categorie, n, part: n / connus.length }
+    }).sort(parPart),
+    caches: categories.map((categorie) => {
+      const presents = avec(connus, categorie.code)
+      const n = presents.filter((m) => m.presences.get(categorie.code).presence === 'melange').length
+      return { categorie, n, total: presents.length, part: n / presents.length }
+    }).filter((l) => l.total >= minimum).sort(parPart),
+    parForme: Object.keys(FORMES).map((cle) => {
+      const liste = connus.filter((m) => forme(m.denomination) === cle)
+      const parts = Object.fromEntries(categories.map(({ code }) => [code, avec(liste, code).length / liste.length]))
+      return { forme: cle, n: liste.length, parts }
+    }).filter((f) => f.n > 0),
+  }
+}
+
 // Tous les mots doivent être trouvés ; les noms qui commencent par la recherche passent devant
 // (« omeprazole » donne OMEPRAZOLE avant ESOMEPRAZOLE).
 export function rechercher(medicaments, saisie) {

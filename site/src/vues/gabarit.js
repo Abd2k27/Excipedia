@@ -25,6 +25,7 @@ export function page({ meta }, bandeau, corps) {
         <nav class="menu verre" aria-label="Navigation principale">
           <a href="./" data-lien>Accueil</a>
           <a href="./#excipients" data-lien>Excipients</a>
+          <a href="?chiffres=1" data-lien>Chiffres clés</a>
           <a href="?about=1" data-lien>À propos</a>
         </nav>
         <button type="button" class="bouton-profil" data-ouvrir-profil><span class="long">Mes excipients à éviter</span><span class="court">À éviter</span><span class="compte">${profil.codes.size}</span></button>
@@ -37,6 +38,7 @@ export function page({ meta }, bandeau, corps) {
       <nav class="cadre liens-pied" aria-label="Pied de page">
         <a href="./" data-lien>Accueil</a>
         <a href="./#excipients" data-lien>Excipients</a>
+        <a href="?chiffres=1" data-lien>Chiffres clés</a>
         <a href="?about=1" data-lien>À propos</a>
         <a href="https://github.com/Abd2k27/Excipedia" target="_blank" rel="noopener noreferrer">Code et données</a>
       </nav>

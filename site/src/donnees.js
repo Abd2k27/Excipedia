@@ -75,8 +75,12 @@ export async function chargerDonnees() {
   const [{ n: groupesVariables }] = await lire(
     "SELECT count(DISTINCT code_groupe)::INTEGER AS n FROM comparaisons WHERE statut = 'variable'")
 
-  const [{ n: groupesCompares }] = await lire(
-    'SELECT count(*)::INTEGER AS n FROM groupes WHERE comparable')
+  // Même règle que docs/resultats.md : il faut deux compositions connues pour comparer.
+  const [{ n: groupesCompares }] = await lire(`
+    SELECT count(*)::INTEGER AS n FROM (
+      SELECT code_groupe FROM membres JOIN medicaments USING (cis)
+      WHERE source_composition IN ('ansm', 'ema')
+      GROUP BY code_groupe HAVING count(*) >= 2)`)
 
   const composition = (cis) => lire(`
     SELECT partie, libelle, numero_e, "precision", contenu_dans, trace
